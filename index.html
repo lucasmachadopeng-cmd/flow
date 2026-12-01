@@ -66,6 +66,8 @@ h1{font-size:.93rem;font-weight:600;margin:0;display:flex;align-items:center;gap
   gap:.4rem;flex-wrap:wrap}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ink2);flex:none}
 .dot.ok{background:var(--fg)} .dot.velho{background:var(--neg)}
+.dot.vivo{background:var(--pos);box-shadow:0 0 0 0 rgba(46,204,113,.6);animation:pulso 1.6s ease-out infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(46,204,113,.55)}100%{box-shadow:0 0 0 7px rgba(46,204,113,0)}}
 .dot.girando{background:var(--fg);animation:pisca 1s ease-in-out infinite}
 @keyframes pisca{50%{opacity:.25}}
 
@@ -117,6 +119,7 @@ h1{font-size:.93rem;font-weight:600;margin:0;display:flex;align-items:center;gap
 .grade div{min-width:0}
 .grade .k{font-size:.61rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:600}
 .grade .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.83rem;margin-top:.08rem}
+.grade .v.preco{font-weight:600;color:var(--fg)}
 .acoes{display:flex;gap:.4rem;margin-top:.6rem;padding-top:.6rem;border-top:1px solid var(--border)}
 .msg{font-size:.73rem;margin-top:.45rem;color:var(--neg)}
 
@@ -627,6 +630,13 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       l1.appendChild(r);card.appendChild(l1);
 
       var g=el("div","grade");
+      var cq=S.cotacoes[p.ticker.toUpperCase()],precoAgora=null;
+      if(c.temCot)precoAgora=conv(c.preco,(cq&&cq.moeda)||p.moeda,MOEDA);
+      var pm=Number(p.quantidade)>0?conv(Number(p.valorInvestido)/Number(p.quantidade),p.moeda,MOEDA):null;
+      var lp=linha("Preço agora",precoAgora!==null?fmt(precoAgora,MOEDA):"—");
+      lp.lastChild.classList.add("preco");lp.lastChild.setAttribute("data-tk",p.ticker);
+      g.appendChild(lp);
+      g.appendChild(linha("Preço médio",pm!==null?fmt(pm,MOEDA):"—"));
       g.appendChild(linha("Quantidade",qtdFmt(Number(p.quantidade))));
       g.appendChild(linha("Investido",fmt(Number(p.valorInvestido),p.moeda)));
       g.appendChild(linha("Vale hoje",c.atual!==null?fmt(c.atual,p.moeda):"—"));
@@ -671,7 +681,14 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     if(atualizando){dot.className="dot girando";tx.textContent="Atualizando preços…";return;}
     var mais=ultimaCotacao();
     if(!mais){dot.className="dot";tx.textContent="Nenhuma cotação ainda.";return;}
-    var h=(Date.now()-mais)/3600000,c=cambio();
+    var c=cambio();
+    if(ws&&ws.readyState===1&&Date.now()-ultimoTick<15000){
+      dot.className="dot vivo";
+      tx.textContent="Ao vivo · "+new Date(ultimoTick).toLocaleTimeString("pt-BR")+
+        (c?" · dólar R$ "+c.toFixed(2).replace(".",","):"");
+      return;
+    }
+    var h=(Date.now()-mais)/3600000;
     dot.className="dot "+(h<24?"ok":"velho");
     tx.textContent="Preços de "+new Date(mais).toLocaleString("pt-BR",{day:"2-digit",
       month:"2-digit",hour:"2-digit",minute:"2-digit"})+(h>=24?" (desatualizado)":"")+
@@ -736,7 +753,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   });
   function apaga(id){
     S.posicoes=S.posicoes.filter(function(p){return p.id!==id;});
-    grava();render();recalculaHist();
+    grava();render();recalculaHist();aoVivo();
   }
 
   function setMoeda(m){
@@ -785,10 +802,14 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     }).catch(function(){return null;});
   }
 
-  function atualizarPrecos(){
+  function atualizarPrecos(opts){
+    opts=opts||{};
     if(atualizando)return Promise.resolve();
+    var querHist=opts.historico!==false||!S.config.ultHist||Date.now()-S.config.ultHist>3600000;
+    var silencioso=!!opts.silencioso;
     if(!navigator.onLine){aviso("Sem internet. Mostrando os últimos preços guardados.");return Promise.resolve();}
-    atualizando=true;renderFrescor();$("btnAtualizar").disabled=true;
+    atualizando=!silencioso;if(silencioso)atualizandoBg=true;
+    renderFrescor();$("btnAtualizar").disabled=true;
     var agora=new Date().toISOString(),falhas=[];
     var cripto=[],eua=[],b3=[];
     var vistos={};
@@ -850,16 +871,85 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
     return Promise.all([pDolar,pCripto,pEua,pB3]).then(function(){
       grava();render();
-      return baixaHistorico(mapa);
+      if(!querHist){recalculaHist();return;}
+      return baixaHistorico(mapa).then(function(){S.config.ultHist=Date.now();});
     }).then(function(){
-      atualizando=false;$("btnAtualizar").disabled=false;grava();render();
+      atualizando=false;atualizandoBg=false;$("btnAtualizar").disabled=false;grava();render();
       aviso(falhas.length?"Não consegui atualizar: "+falhas.join(", ")+".":"");
+      aoVivo();
     }).catch(function(){
-      atualizando=false;$("btnAtualizar").disabled=false;render();
-      aviso("Não deu para atualizar agora. Tente de novo em instantes.");
+      atualizando=false;atualizandoBg=false;$("btnAtualizar").disabled=false;render();
+      if(!silencioso)aviso("Não deu para atualizar agora. Tente de novo em instantes.");
     });
   }
+  var atualizandoBg=false;
   $("btnAtualizar").addEventListener("click",function(){atualizarPrecos();});
+
+  /* ================= tempo real =================
+     Cripto: fluxo ao vivo da Binance (preço a cada ~1 s, sem chave).
+     Dólar e ações: consulta a cada 60 s enquanto o app está aberto. */
+  var ws=null,wsTickers={},wsChave="",wsTent=0,wsHosts=["wss://data-stream.binance.vision","wss://stream.binance.com:9443"];
+  var ultimoTick=0,pendRender=false,pendGrava=false;
+  function tickersCripto(){
+    var t={};
+    S.posicoes.forEach(function(p){
+      if(p.tipo!=="cripto")return;
+      var b=base(p.ticker);if(b==="USDT")return;
+      t[b.toLowerCase()+"usdt"]=p.ticker;
+    });
+    return t;
+  }
+  function fechaWs(){if(ws){try{ws.onclose=null;ws.close();}catch(e){}ws=null;}wsChave="";}
+  function aoVivo(){
+    if(document.hidden||!navigator.onLine){fechaWs();return;}
+    var t=tickersCripto(),k=Object.keys(t).sort().join("/");
+    if(!k){fechaWs();return;}
+    if(ws&&wsChave===k)return;
+    fechaWs();wsTickers=t;wsChave=k;
+    var host=wsHosts[wsTent%wsHosts.length];
+    var url=host+"/stream?streams="+Object.keys(t).map(function(s){return s+"@miniTicker";}).join("/");
+    try{ws=new WebSocket(url);}catch(e){ws=null;return;}
+    var meu=ws;
+    ws.onmessage=function(ev){
+      var m;try{m=JSON.parse(ev.data);}catch(e){return;}
+      var d=m&&m.data;if(!d||!d.s)return;
+      var tk=wsTickers[String(d.s).toLowerCase()],v=Number(d.c);
+      if(!tk||!(v>0))return;
+      var ant=S.cotacoes[tk]||{};
+      S.cotacoes[tk]={ticker:tk,preco:v,moeda:"USD",nome:ant.nome||"",
+        atualizadoEm:new Date().toISOString(),fonte:"Binance ao vivo"};
+      ultimoTick=Date.now();wsTent=0;
+      pendRender=true;pendGrava=true;
+    };
+    ws.onclose=function(){
+      if(ws!==meu)return;ws=null;wsChave="";
+      wsTent++;
+      if(!document.hidden)setTimeout(aoVivo,Math.min(30000,2000*wsTent));
+    };
+    ws.onerror=function(){try{meu.close();}catch(e){}};
+  }
+  /* desenha no máximo 1x por segundo e grava a cada 15 s, para não pesar */
+  setInterval(function(){
+    if(pendRender&&!document.hidden){pendRender=false;renderHeroi();renderAloc();renderLista();renderFrescor();}
+  },1000);
+  setInterval(function(){if(pendGrava){pendGrava=false;grava();}},15000);
+  setInterval(function(){
+    if(!document.hidden&&S.posicoes.length)atualizarPrecos({historico:false,silencioso:true});
+  },60000);
+  /* a curva ganha o ponto de hoje com o preço ao vivo a cada 5 min */
+  setInterval(function(){
+    if(document.hidden||!S.hist||!S.hist.porAtivo)return;
+    var h=hojeIso(),mudou=false;
+    Object.keys(S.hist.porAtivo).forEach(function(tk){
+      var c=S.cotacoes[tk],a=S.hist.porAtivo[tk];if(!c||!a||!a.datas.length)return;
+      var i=a.datas.length-1;
+      if(a.datas[i]===h)a.precos[i]=Number(c.preco);else if(a.datas[i]<h){a.datas.push(h);a.precos.push(Number(c.preco));}
+      mudou=true;
+    });
+    if(mudou)recalculaHist();
+  },300000);
+  window.addEventListener("online",aoVivo);
+  window.addEventListener("offline",fechaWs);
 
   /* histórico diário (cripto) para a curva de rentabilidade */
   function baixaHistorico(mapa){
@@ -1002,7 +1092,11 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     if(S.posicoes.length&&(!u||Date.now()-u>10*60*1000))atualizarPrecos();
   }
   talvezAtualize();
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)talvezAtualize();});
+  aoVivo();
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){fechaWs();grava();return;}
+    talvezAtualize();aoVivo();
+  });
 
   if("serviceWorker" in navigator){
     window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
