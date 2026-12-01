@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FLOW</title>
+<meta name="description" content="Seus investimentos em um lugar só.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FLOW">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000000; --surface:#0C0C0C; --surface-2:#161616; --border:#242424;
+  --fg:#FFFFFF; --muted:#8A8A8A; --ink2:#6B6B6B;
+  --pos:#2ECC71; --neg:#FF5A4E;
+  --s1:#FFFFFF; --s2:#D4D4D4; --s3:#AEAEAE; --s4:#8C8C8C;
+  --s5:#6F6F6F; --s6:#5E5E5E; --s7:#4F4F4F; --s8:#434343; --s-outros:#383838;
+  --grid:#1C1C1C; --baseline:#3A3A3A;
+  --fmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 102'%3E%3Crect x='0' y='0' width='20' height='102' rx='4'/%3E%3Crect x='0' y='0' width='74' height='20' rx='4'/%3E%3Crect x='0' y='38' width='58' height='20' rx='4'/%3E%3C/svg%3E");
+  --font-sans:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--fg);font-family:var(--font-sans);font-size:15px;line-height:1.5;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  overscroll-behavior-y:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:10;background:var(--bg)}
+[hidden]{display:none!important}
+.wrap{max-width:620px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 3rem}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);
+  margin-left:calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)));
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:.7rem}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+h1{font-size:.93rem;font-weight:600;margin:0;display:flex;align-items:center;gap:.5rem}
+.marca{width:17px;height:17px;flex:none;background:var(--fg);-webkit-mask:var(--fmask) center/contain no-repeat;mask:var(--fmask) center/contain no-repeat}
+.direita{display:flex;align-items:center;gap:.5rem}
+.engrenagem{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);
+  background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;flex:none}
+.engrenagem svg{width:16px;height:16px}
+.seg{display:flex;gap:2px;background:var(--surface-2);border-radius:999px;padding:3px;flex:none}
+.seg button{font:inherit;font-size:.74rem;font-weight:600;border:0;background:transparent;
+  color:var(--muted);padding:.26rem .66rem;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--fg);color:#000}
+.frescor{margin-top:.5rem;font-size:.7rem;color:var(--ink2);display:flex;align-items:center;
+  gap:.4rem;flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink2);flex:none}
+.dot.ok{background:var(--fg)} .dot.velho{background:var(--neg)}
+.dot.girando{background:var(--fg);animation:pisca 1s ease-in-out infinite}
+@keyframes pisca{50%{opacity:.25}}
+
+.heroi{margin-top:1rem}
+.heroi .rot{font-size:.82rem;color:var(--muted);font-weight:500}
+.heroi .big{font-size:2.25rem;font-weight:600;letter-spacing:-.03em;margin-top:.1rem;line-height:1.08}
+.rendeu{display:flex;align-items:center;gap:.55rem;margin-top:.45rem;flex-wrap:wrap;
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.95rem;font-weight:600}
+.rendeu .lab{font-family:var(--font-sans);font-weight:500;color:var(--muted);font-size:.85rem}
+.rendeu .div{color:var(--border)}
+
+.bloco{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:1.15rem;margin-top:.9rem}
+.bloco > h2{font-size:.85rem;font-weight:600;margin:0}
+.bloco .cab{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+
+.plot{position:relative;margin-top:.6rem;touch-action:pan-y}
+.plot svg{display:block;width:100%;height:auto}
+.plot svg text{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:9px;padding:.45rem .6rem;font-size:.75rem;box-shadow:0 6px 18px rgba(0,0,0,.5);
+  z-index:3;white-space:nowrap}
+.tip .d{color:var(--muted);font-size:.67rem}
+.tip .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:600;margin-top:.1rem}
+
+.rosca{display:flex;flex-direction:column;align-items:center;margin-top:1rem}
+.rosca svg{display:block;width:200px;height:200px;max-width:100%}
+.rosca .centro{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.alegenda{display:flex;flex-direction:column;gap:0;margin-top:1.1rem;width:100%}
+.alegenda .r{display:flex;align-items:center;gap:.6rem;font-size:.82rem;
+  padding:.55rem 0;border-bottom:1px solid var(--border)}
+.alegenda .r:last-child{border-bottom:0}
+.alegenda .nm{font-family:var(--font-mono);font-weight:600}
+.alegenda .pz{margin-left:auto;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:600}
+.alegenda .vl{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted);font-size:.78rem}
+.conc{font-size:.76rem;color:var(--muted);margin-top:1rem;text-align:center}
+
+.lista{display:flex;flex-direction:column;gap:.55rem;margin-top:.9rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem}
+.card .l1{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.tick{font-family:var(--font-mono);font-weight:600;font-size:1rem}
+.chip{font-size:.61rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;
+  padding:.14rem .4rem;border-radius:4px;background:var(--surface-2);color:var(--muted);flex:none}
+.chip.alerta{background:rgba(255,90,78,.14);color:var(--neg)}
+.nome{font-size:.73rem;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .l1 .ret{margin-left:auto;font-family:var(--font-mono);font-variant-numeric:tabular-nums;
+  font-weight:600;font-size:.95rem;flex:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:.5rem .9rem;margin-top:.6rem}
+.grade div{min-width:0}
+.grade .k{font-size:.61rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:600}
+.grade .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.83rem;margin-top:.08rem}
+.acoes{display:flex;gap:.4rem;margin-top:.6rem;padding-top:.6rem;border-top:1px solid var(--border)}
+.msg{font-size:.73rem;margin-top:.45rem;color:var(--neg)}
+
+.aviso{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+  padding:.7rem .8rem;margin-top:.9rem;font-size:.79rem;color:var(--muted);
+  display:flex;gap:.6rem;align-items:flex-start;flex-wrap:wrap}
+.aviso strong{color:var(--fg);font-weight:600}
+button{font-family:inherit}
+.b{font:inherit;font-size:.78rem;font-weight:600;padding:.4rem .78rem;border-radius:999px;
+  cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--fg)}
+.b:active{background:var(--surface-2)}
+.b:disabled{opacity:.5}
+.b.primario{background:var(--fg);border-color:var(--fg);color:#000}
+.b.perigo{color:var(--neg);border-color:rgba(255,107,90,.4)}
+.b.pequeno{font-size:.72rem;padding:.3rem .64rem}
+.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.form h2{font-size:.85rem;font-weight:600;margin:0 0 .7rem}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem}
+label{display:block;font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--ink2);font-weight:600;margin-bottom:.22rem}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:.46rem .55rem;border-radius:8px;
+  border:1px solid var(--border);background:var(--bg);color:var(--fg)}
+.dica{font-size:.72rem;color:var(--muted);margin-top:.55rem}
+.erro{font-size:.77rem;color:var(--neg);margin-top:.55rem}
+.form .rodape{display:flex;gap:.5rem;margin-top:.8rem;flex-wrap:wrap}
+.vazio{background:var(--surface);border:1px dashed var(--border);border-radius:14px;
+  padding:1.5rem 1rem;text-align:center;margin-top:.9rem}
+.vazio h2{font-size:.98rem;font-weight:600;margin:0 0 .4rem}
+.vazio p{font-size:.83rem;color:var(--muted);margin:0 auto .9rem;max-width:40ch}
+.frescor .b{margin-left:auto}
+
+.folha{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.8);display:flex;
+  align-items:flex-end;justify-content:center}
+.folha .cx{background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 0 0;
+  width:100%;max-width:620px;max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:1.2rem max(16px,env(safe-area-inset-left,0px)) calc(1.2rem + env(safe-area-inset-bottom,0px))}
+.folha h3{font-size:1rem;font-weight:600;margin:0 0 .5rem}
+.folha h4{font-size:.8rem;font-weight:600;margin:1.3rem 0 .35rem;color:var(--fg)}
+.folha p{font-size:.8rem;color:var(--muted);margin:0 0 .7rem;line-height:1.55}
+.folha a{color:var(--fg)}
+.folha textarea{height:110px;font-family:var(--font-mono);font-size:12px;line-height:1.45;
+  color:var(--muted);resize:vertical}
+.folha .rodape{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
+.folha .ok{font-size:.78rem;color:var(--pos);margin-top:.5rem}
+.folha .campo{margin-bottom:.7rem}
+footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
+
+#abertura{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,0px) max(24px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(24px,env(safe-area-inset-left,0px));
+  text-align:center}
+#abertura .logo{display:flex;align-items:center;gap:.6rem}
+#abertura .gota{width:34px;height:34px;flex:none;background:var(--fg);-webkit-mask:var(--fmask) center/contain no-repeat;mask:var(--fmask) center/contain no-repeat}
+#abertura .nome{font-size:3rem;font-weight:700;letter-spacing:.22em;line-height:1;margin-right:-.22em}
+#abertura .tag{color:var(--muted);font-size:.84rem;margin-top:.9rem;max-width:30ch}
+#abertura .entrar{margin-top:2.4rem;font-size:.9rem;padding:.6rem 2.4rem}
+#abertura .pe{position:absolute;bottom:calc(1.4rem + env(safe-area-inset-bottom,0px));
+  font-size:.68rem;color:var(--ink2);padding-inline:1rem}
+@media (prefers-reduced-motion:no-preference){
+  #abertura .logo,#abertura .tag,#abertura .entrar{animation:sobe .5s ease-out both}
+  #abertura .tag{animation-delay:.08s} #abertura .entrar{animation-delay:.2s}
+  @keyframes sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div id="abertura">
+  <div class="logo"><span class="gota"></span><span class="nome">FLOW</span></div>
+  <div class="tag">Seus investimentos em um lugar só.</div>
+  <button type="button" class="b primario entrar" id="abEntrar">Entrar</button>
+  <div class="pe">Os dados ficam só neste aparelho.</div>
+</div>
+
+<!-- Ajustes: chaves de cotação e backup -->
+<div id="ajustes" class="folha" hidden>
+  <div class="cx">
+    <h3>Ajustes</h3>
+
+    <h4>Backup</h4>
+    <p>Seus dados ficam guardados só neste iPhone. Exporte um backup de vez em quando
+       (e antes de trocar de celular ou apagar o app).</p>
+    <div class="rodape" style="margin-top:0">
+      <button type="button" class="b primario" id="btnExportar">Exportar backup</button>
+      <button type="button" class="b" id="btnImportarArq">Importar arquivo</button>
+      <input type="file" id="arqImport" accept=".json,application/json,text/plain" hidden>
+    </div>
+    <p style="margin-top:.8rem">Ou cole o conteúdo do backup aqui:</p>
+    <textarea id="txtImport" placeholder='{"app":"FLOW", ...}'></textarea>
+    <div class="rodape"><button type="button" class="b" id="btnImportarTxt">Importar texto colado</button></div>
+    <div class="ok" id="okBackup" hidden></div>
+    <div class="erro" id="erroBackup" hidden></div>
+
+    <h4>Cotação de ações (opcional)</h4>
+    <p>Criptomoedas e dólar atualizam sozinhos, sem cadastro. Para ações e ETFs dos EUA
+       (AVGO, NVDA…), crie uma chave grátis em <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a>.
+       Para B3 e BDRs (PETR4, AAPL34…), crie um token grátis em <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev</a>.</p>
+    <div class="campo"><label for="cFinnhub">Chave Finnhub</label>
+      <input id="cFinnhub" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="campo"><label for="cBrapi">Token brapi</label>
+      <input id="cBrapi" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+
+    <h4>Zona de perigo</h4>
+    <div class="rodape" style="margin-top:0">
+      <button type="button" class="b perigo" id="btnZerar">Apagar todos os dados</button>
+    </div>
+
+    <div class="rodape" style="margin-top:1.4rem">
+      <button type="button" class="b primario" id="btnSalvarAjustes">Salvar e fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="topline">
+      <h1><span class="marca"></span>FLOW</h1>
+      <div class="direita">
+        <div class="seg" role="group" aria-label="Moeda">
+          <button type="button" id="mUSD" aria-pressed="false">US$</button>
+          <button type="button" id="mBRL" aria-pressed="true">R$</button>
+        </div>
+        <button type="button" class="engrenagem" id="btnAjustes" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="frescor"><span class="dot" id="fDot"></span><span id="fTexto">—</span><button type="button" class="b pequeno" id="btnAtualizar">Atualizar preços</button></div>
+  </header>
+
+  <section class="heroi">
+    <div class="rot">Meus investimentos</div>
+    <div class="big" id="hPat">—</div>
+    <div class="rendeu">
+      <span class="lab">Rendeu</span>
+      <span id="hPct">—</span><span class="div">│</span><span id="hVal">—</span>
+    </div>
+  </section>
+
+  <div class="aviso" id="aviso" hidden><span id="avisoTexto"></span></div>
+
+  <section class="bloco" id="blocoGraf" hidden>
+    <div class="cab">
+      <h2>Rentabilidade</h2>
+      <div class="seg" role="group" aria-label="Período">
+        <button type="button" data-per="90">3M</button>
+        <button type="button" data-per="365">12M</button>
+        <button type="button" data-per="0" aria-pressed="true">Tudo</button>
+      </div>
+    </div>
+    <div class="plot" id="plot"></div>
+  </section>
+
+  <section class="bloco" id="blocoAloc" hidden>
+    <h2>Onde está o dinheiro</h2>
+    <div class="rosca" id="rosca"></div>
+    <div class="alegenda" id="alegenda"></div>
+    <div class="conc" id="conc"></div>
+  </section>
+
+  <div id="vazio" class="vazio" hidden>
+    <h2>Nenhuma posição lançada</h2>
+    <p>Lance abaixo quanto investiu, quantas cotas ou moedas comprou e a data. Se já tem um backup, importe em Ajustes.</p>
+    <button type="button" class="b" id="btnVazioImport">Importar backup</button>
+  </div>
+  <div class="lista" id="lista"></div>
+
+  <form class="bloco form" id="form">
+    <h2 id="formTitulo">Lançar posição</h2>
+    <div class="campos">
+      <div><label for="fTicker">Ticker</label>
+        <input id="fTicker" placeholder="BTC-USD" autocapitalize="characters" autocomplete="off" required></div>
+      <div><label for="fTipo">Tipo</label>
+        <select id="fTipo"><option value="cripto">Criptomoeda</option><option value="acao">Ação</option>
+          <option value="etf">ETF</option><option value="bdr">BDR</option></select></div>
+      <div><label for="fMoeda">Moeda</label>
+        <select id="fMoeda"><option value="BRL">R$ real</option><option value="USD">US$ dólar</option></select></div>
+      <div><label for="fValor">Valor investido</label>
+        <input id="fValor" inputmode="decimal" placeholder="1000" required></div>
+      <div><label for="fQtd">Quantidade</label>
+        <input id="fQtd" inputmode="decimal" placeholder="0,0135" required></div>
+      <div><label for="fData">Data da compra</label>
+        <input id="fData" type="date" required></div>
+      <div><label for="fNome">Onde está (opcional)</label>
+        <input id="fNome" placeholder="Binance" autocomplete="off"></div>
+    </div>
+    <div class="dica" id="dicaPreco">Confira aqui como o app entendeu os números antes de salvar.</div>
+    <div class="erro" id="formErro" hidden></div>
+    <div class="rodape">
+      <button type="submit" class="b primario" id="btnSalvar">Lançar posição</button>
+      <button type="button" class="b" id="btnCancelar" hidden>Cancelar</button>
+    </div>
+  </form>
+
+  <footer>
+    A curva mostra rentabilidade descontando os aportes, para dinheiro novo não parecer lucro.
+    Cripto via CoinGecko; dólar via AwesomeAPI; ações via Finnhub/brapi, se configurados.
+    Controle pessoal; não é recomendação de investimento.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= armazenamento local ================= */
+  var CHAVE="flow_v1";
+  var VAZIO=function(){return {app:"FLOW",versao:1,posicoes:[],cotacoes:{},cambio:null,
+    hist:null,config:{finnhub:"",brapi:"",moeda:"BRL"}};};
+  var S=carrega();
+  function carrega(){
+    try{var t=localStorage.getItem(CHAVE);if(t){var o=JSON.parse(t);return normaliza(o);}}
+    catch(e){}
+    return VAZIO();
+  }
+  function normaliza(o){
+    var b=VAZIO();
+    if(!o||typeof o!=="object")return b;
+    b.posicoes=Array.isArray(o.posicoes)?o.posicoes.map(function(p){return {
+      id:String(p.id||novoId()),ticker:String(p.ticker||"?").toUpperCase(),
+      tipo:p.tipo||"acao",moeda:p.moeda==="USD"?"USD":"BRL",
+      valorInvestido:Number(p.valorInvestido)||0,quantidade:Number(p.quantidade)||0,
+      data:typeof p.data==="string"?p.data:"",nome:typeof p.nome==="string"?p.nome:""};}):[];
+    if(o.cotacoes&&typeof o.cotacoes==="object")b.cotacoes=o.cotacoes;
+    if(o.cambio&&isFinite(Number(o.cambio.usdbrl)))b.cambio=o.cambio;
+    if(o.hist&&Array.isArray(o.hist.datas)&&Array.isArray(o.hist.twr))b.hist=o.hist;
+    if(o.config)for(var k in b.config)if(o.config[k]!==undefined)b.config[k]=o.config[k];
+    return b;
+  }
+  function grava(){
+    try{localStorage.setItem(CHAVE,JSON.stringify(S));return true;}
+    catch(e){aviso("Não consegui salvar no aparelho. Exporte um backup em Ajustes.");return false;}
+  }
+  function novoId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  /* pede ao iPhone para não apagar os dados por falta de espaço */
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+
+  var MOEDA=S.config.moeda==="USD"?"USD":"BRL", PERIODO=0, editando=null, atualizando=false;
+  var SLOTS=["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"];
+
+  function $(i){return document.getElementById(i);}
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;
+    if(x!==undefined)e.textContent=x;return e;}
+  function sv(t,a){var e=document.createElementNS("http://www.w3.org/2000/svg",t);
+    for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function cambio(){return S.cambio&&isFinite(Number(S.cambio.usdbrl))?Number(S.cambio.usdbrl):null;}
+
+  function fmt(v,m){
+    if(v===null||v===undefined||!isFinite(v))return "—";
+    try{return new Intl.NumberFormat(m==="BRL"?"pt-BR":"en-US",{style:"currency",currency:m,
+      minimumFractionDigits:2,maximumFractionDigits:2}).format(v);}
+    catch(e){return (m==="BRL"?"R$ ":"US$ ")+v.toFixed(2);}
+  }
+  function pct(v,d){
+    if(v===null||v===undefined||!isFinite(v))return "—";
+    return (v>=0?"+":"")+(v*100).toFixed(d===undefined?2:d).replace(".",",")+"%";
+  }
+  function seta(v){return v>=0?"↑":"↓";}
+  function qtdFmt(v){
+    if(!isFinite(v))return "—";
+    return v.toLocaleString("pt-BR",{minimumFractionDigits:0,
+      maximumFractionDigits:Math.abs(v)<1?8:(Math.abs(v)<100?4:2)});
+  }
+  function numero(t){
+    if(typeof t!=="string")t=String(t==null?"":t);
+    t=t.trim().replace(/\s/g,"");
+    if(!t)return NaN;
+    if(t.indexOf(",")>-1&&t.indexOf(".")>-1){
+      t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"");
+    } else if(t.indexOf(",")>-1){t=t.replace(",",".");}
+    else if(/^\d{1,3}(\.\d{3})+$/.test(t)){t=t.replace(/\./g,"");}
+    var n=parseFloat(t);return isFinite(n)?n:NaN;
+  }
+  function conv(v,de,para){
+    if(v===null||!isFinite(v))return null;
+    if(de===para)return v;
+    var c=cambio();if(!c)return null;
+    return de==="USD"?v*c:v/c;
+  }
+  function dataBR(iso){var p=String(iso).split("-");
+    return p.length===3?p[2]+"/"+p[1]+"/"+p[0].slice(2):iso;}
+  function hojeIso(){var d=new Date(),p=function(n){return (n<10?"0":"")+n;};
+    return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+  function corDe(tk){
+    var t=S.posicoes.map(function(p){return p.ticker;})
+      .filter(function(v,i,a){return a.indexOf(v)===i;}).sort();
+    var i=t.indexOf(tk);return (i>=0&&i<8)?SLOTS[i]:"--s-outros";
+  }
+  function aviso(t){if(!t){$("aviso").hidden=true;return;}
+    $("avisoTexto").textContent=t;$("aviso").hidden=false;}
+
+  /* ================= cálculos (iguais ao FLOW original) ================= */
+  function coerencia(p){
+    var h=S.hist;
+    if(!h||!h.porAtivo||!h.porAtivo[p.ticker])return null;
+    var a=h.porAtivo[p.ticker],ix=a.datas.indexOf(p.data);
+    if(ix<0)return null;
+    var pr=a.precos[ix];
+    if(!isFinite(pr)||pr<=0)return null;
+    var inv=Number(p.valorInvestido);
+    if(!(inv>0))return null;
+    var invUSD=p.moeda==="USD"?inv:conv(inv,"BRL","USD");
+    if(invUSD===null)return null;
+    var custoUSD=Number(p.quantidade)*pr;
+    return {precoNaData:pr,custoReal:custoUSD,qtdCoerente:invUSD/pr,
+            ruim:Math.abs(custoUSD/invUSD-1)>0.08};
+  }
+  function calcula(p){
+    var c=S.cotacoes[p.ticker.toUpperCase()];
+    var preco=c&&isFinite(Number(c.preco))?Number(c.preco):null;
+    var mc=c&&c.moeda?c.moeda:p.moeda;
+    var q=Number(p.quantidade),inv=Number(p.valorInvestido);
+    var bruto=preco!==null?q*preco:null;
+    var atual=bruto!==null?conv(bruto,mc,p.moeda):null;
+    return {preco:preco,atual:atual,
+            ret:atual!==null?atual-inv:null,
+            retPct:(atual!==null&&inv>0)?(atual-inv)/inv:null,
+            temCot:preco!==null};
+  }
+  function totais(){
+    var atual=0,invCot=0,atualCot=0,n=0;
+    S.posicoes.forEach(function(p){
+      var c=calcula(p),i=conv(Number(p.valorInvestido),p.moeda,MOEDA);
+      if(i===null||!c.temCot)return;
+      var a=conv(c.atual,p.moeda,MOEDA);
+      if(a===null)return;
+      atual+=a;invCot+=i;atualCot+=a;n++;
+    });
+    return {atual:atual,n:n,lucro:atualCot-invCot,
+            lucroPct:invCot>0?(atualCot-invCot)/invCot:null};
+  }
+
+  /* ================= desenho ================= */
+  function renderHeroi(){
+    var t=totais();
+    $("hPat").textContent=t.n?fmt(t.atual,MOEDA):"—";
+    var hp=$("hPct"),hv=$("hVal");
+    if(t.n&&t.lucroPct!==null){
+      var cl=t.lucro>=0?"pos":"neg";
+      hp.textContent=seta(t.lucro)+" "+pct(t.lucroPct);hp.className=cl;
+      hv.textContent=seta(t.lucro)+" "+fmt(Math.abs(t.lucro),MOEDA);hv.className=cl;
+    } else {hp.textContent="—";hv.textContent="—";hp.className="";hv.className="";}
+  }
+
+  function renderGraf(){
+    var box=$("plot"),h0=S.hist;
+    if(!h0||!h0.twr||h0.twr.length<2||!S.posicoes.length){$("blocoGraf").hidden=true;return;}
+    $("blocoGraf").hidden=false;box.textContent="";
+
+    var n=h0.twr.length,ini=PERIODO>0?Math.max(0,n-PERIODO):0;
+    var datas=h0.datas.slice(ini),base=1+h0.twr[ini];
+    var C=h0.twr.slice(ini).map(function(v){return (1+v)/base-1;});
+    if(datas.length<2){$("blocoGraf").hidden=true;return;}
+
+    var L=44,R=10,T=12,Bm=24;
+    var w=Math.max(280,box.clientWidth||320),h=200,pw=w-L-R,ph=h-T-Bm;
+    var vals=C.concat([0]).filter(isFinite);
+    var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+    var pad=(mx-mn)*0.15||0.02;mn-=pad;mx+=pad;
+    var x=function(i){return L+i/(datas.length-1)*pw;};
+    var y=function(v){return T+ph-((v-mn)/((mx-mn)||1))*ph;};
+
+    var svg=sv("svg",{viewBox:"0 0 "+w+" "+h,width:w,height:h,role:"img",
+      "aria-label":"Rentabilidade acumulada da carteira"});
+    var ink2=css("--ink2"),bl=css("--baseline");
+    for(var k=0;k<=3;k++){
+      var vv=mn+(mx-mn)*k/3,yy=y(vv);
+      svg.appendChild(sv("line",{x1:L,x2:L+pw,y1:yy,y2:yy,stroke:css("--grid"),"stroke-width":1}));
+      var lb=sv("text",{x:L-7,y:yy+3.5,"text-anchor":"end",fill:ink2,"font-size":"10"});
+      lb.textContent=(vv*100).toFixed(0)+"%";svg.appendChild(lb);
+    }
+    if(mn<0&&mx>0)svg.appendChild(sv("line",{x1:L,x2:L+pw,y1:y(0),y2:y(0),
+      stroke:bl,"stroke-width":1.5,"stroke-dasharray":"5 4"}));
+    [0,datas.length-1].forEach(function(i,j){
+      var tx=sv("text",{x:x(i),y:h-7,fill:ink2,"font-size":"10","text-anchor":j===0?"start":"end"});
+      tx.textContent=dataBR(datas[i]);svg.appendChild(tx);
+    });
+
+    var d="";for(var i=0;i<C.length;i++){if(!isFinite(C[i]))continue;
+      d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(C[i]).toFixed(1)+" ";}
+    var cor=css("--s1");
+    var gid="g"+Math.random().toString(36).slice(2,8);
+    var defs=sv("defs"),lg=sv("linearGradient",{id:gid,x1:"0",y1:"0",x2:"0",y2:"1"});
+    lg.appendChild(sv("stop",{offset:"0","stop-color":cor,"stop-opacity":"0.3"}));
+    lg.appendChild(sv("stop",{offset:"1","stop-color":cor,"stop-opacity":"0"}));
+    defs.appendChild(lg);svg.appendChild(defs);
+    var yb=Math.min(T+ph,Math.max(T,y(Math.max(mn,Math.min(0,mx)))));
+    svg.appendChild(sv("path",{d:d+"L"+x(C.length-1).toFixed(1)+" "+yb+
+      " L"+x(0).toFixed(1)+" "+yb+" Z",fill:"url(#"+gid+")",stroke:"none"}));
+    svg.appendChild(sv("path",{d:d,fill:"none",stroke:cor,"stroke-width":2.4,
+      "stroke-linejoin":"round","stroke-linecap":"round"}));
+    var li=C.length-1;
+    svg.appendChild(sv("circle",{cx:x(li),cy:y(C[li]),r:5,fill:"#FFFFFF",stroke:css("--bg"),"stroke-width":2}));
+
+    var ch=sv("g",{opacity:"0"});
+    var chl=sv("line",{y1:T,y2:T+ph,stroke:bl,"stroke-width":1});
+    var pt=sv("circle",{r:4.5,fill:cor,stroke:css("--surface"),"stroke-width":2});
+    ch.appendChild(chl);ch.appendChild(pt);svg.appendChild(ch);
+    box.appendChild(svg);
+
+    var tipEl=el("div","tip");tipEl.hidden=true;box.appendChild(tipEl);
+    function mostra(ev){
+      var r=svg.getBoundingClientRect();
+      var i=Math.round(((ev.clientX-r.left)*(w/r.width)-L)/pw*(datas.length-1));
+      i=Math.max(0,Math.min(datas.length-1,i));
+      ch.setAttribute("opacity","1");
+      chl.setAttribute("x1",x(i));chl.setAttribute("x2",x(i));
+      pt.setAttribute("cx",x(i));pt.setAttribute("cy",y(C[i]));
+      tipEl.textContent="";
+      tipEl.appendChild(el("div","d",dataBR(datas[i])));
+      var v=el("div","v",pct(C[i]));
+      v.style.color=C[i]>=0?css("--pos"):css("--neg");
+      tipEl.appendChild(v);tipEl.hidden=false;
+      var tw=tipEl.offsetWidth||90,cw=box.clientWidth||w;
+      var left=x(i)/w*cw+10;if(left+tw>cw)left=x(i)/w*cw-tw-10;
+      tipEl.style.left=Math.max(0,left)+"px";tipEl.style.top="2px";
+    }
+    function esconde(){ch.setAttribute("opacity","0");tipEl.hidden=true;}
+    svg.addEventListener("pointermove",mostra);
+    svg.addEventListener("pointerdown",mostra);
+    svg.addEventListener("pointerleave",esconde);
+    svg.addEventListener("pointercancel",esconde);
+  }
+
+  function dadosAloc(){
+    var it=[];
+    S.posicoes.forEach(function(p){
+      var c=calcula(p);if(!c.temCot)return;
+      var v=conv(c.atual,p.moeda,MOEDA);
+      if(v===null||v<=0)return;
+      it.push({ticker:p.ticker+(p.nome?" · "+p.nome:""),valor:v,cor:corDe(p.ticker)});
+    });
+    var tot=it.reduce(function(s,i){return s+i.valor;},0);
+    it.forEach(function(i){i.peso=tot>0?i.valor/tot:0;});
+    it.sort(function(a,b){return b.valor-a.valor;});
+    return {itens:it,total:tot};
+  }
+  function renderAloc(){
+    var d=dadosAloc();
+    if(!d.itens.length||!d.total){$("blocoAloc").hidden=true;return;}
+    $("blocoAloc").hidden=false;
+    var box=$("rosca");box.textContent="";
+    var Sz=200,cx=Sz/2,cy=Sz/2,r=74,largura=26,C=2*Math.PI*r;
+    var vao=d.itens.length>1?3:0;
+    var svg=sv("svg",{viewBox:"0 0 "+Sz+" "+Sz,role:"img",
+      "aria-label":"Distribuição do patrimônio entre "+d.itens.length+" posições"});
+    var g=sv("g",{transform:"rotate(-90 "+cx+" "+cy+")"});
+    g.appendChild(sv("circle",{cx:cx,cy:cy,r:r,fill:"none",stroke:css("--surface-2"),"stroke-width":largura}));
+    var acum=0;
+    d.itens.forEach(function(i,ix){
+      var comp=Math.max(i.peso*C-vao,1);
+      var cor=css(ix<8?SLOTS[ix]:"--s-outros");
+      g.appendChild(sv("circle",{cx:cx,cy:cy,r:r,fill:"none",stroke:cor,
+        "stroke-width":largura,"stroke-dasharray":comp.toFixed(2)+" "+(C-comp).toFixed(2),
+        "stroke-dashoffset":(-acum*C).toFixed(2)}));
+      i.corFinal=cor;acum+=i.peso;
+    });
+    svg.appendChild(g);
+    var totTxt=fmt(d.total,MOEDA);
+    var fs=totTxt.length<=10?19:(totTxt.length<=12?16:14);
+    var t1=sv("text",{x:cx,y:cy-4,"text-anchor":"middle",fill:css("--fg"),"font-size":String(fs),"font-weight":"600"});
+    t1.setAttribute("class","centro");t1.textContent=totTxt;
+    var t2=sv("text",{x:cx,y:cy+15,"text-anchor":"middle",fill:css("--muted"),"font-size":"11"});
+    t2.textContent=d.itens.length+(d.itens.length===1?" posição":" posições");
+    svg.appendChild(t1);svg.appendChild(t2);box.appendChild(svg);
+
+    var lg=$("alegenda");lg.textContent="";
+    d.itens.forEach(function(i){
+      var r2=el("div","r"),sw=el("span");
+      sw.style.cssText="width:9px;height:9px;border-radius:50%;flex:none;background:"+i.corFinal;
+      r2.appendChild(sw);r2.appendChild(el("span","nm",i.ticker));
+      r2.appendChild(el("span","vl",fmt(i.valor,MOEDA)));
+      r2.appendChild(el("span","pz",(i.peso*100).toFixed(1).replace(".",",")+"%"));
+      lg.appendChild(r2);
+    });
+    var maior=d.itens[0];
+    $("conc").textContent=d.itens.length===1?"Tudo em uma posição só."
+      :maior.ticker+" concentra "+(maior.peso*100).toFixed(0)+"% do total.";
+  }
+
+  function linha(k,v,cls){
+    var e=el("div");e.appendChild(el("div","k",k));
+    e.appendChild(el("div","v"+(cls?" "+cls:""),v));return e;
+  }
+  function renderLista(){
+    var lista=$("lista");lista.textContent="";
+    $("vazio").hidden=S.posicoes.length>0;
+    S.posicoes.slice().sort(function(a,b){
+      var ca=calcula(a),cb=calcula(b);
+      return ((cb.atual!==null?conv(cb.atual,b.moeda,MOEDA):0)||0)-
+             ((ca.atual!==null?conv(ca.atual,a.moeda,MOEDA):0)||0);
+    }).forEach(function(p){
+      var c=calcula(p),co=coerencia(p);
+      var card=el("div","card"),l1=el("div","l1");
+      var sw=el("span");sw.style.cssText="width:10px;height:10px;border-radius:2px;flex:none;background:var("+corDe(p.ticker)+")";
+      l1.appendChild(sw);
+      l1.appendChild(el("span","tick",p.ticker));
+      l1.appendChild(el("span","chip",{acao:"ação",cripto:"cripto",etf:"ETF",bdr:"BDR"}[p.tipo]||p.tipo));
+      if(p.moeda!=="USD")l1.appendChild(el("span","chip",p.moeda));
+      if(co&&co.ruim)l1.appendChild(el("span","chip alerta","conferir"));
+      if(p.nome)l1.appendChild(el("span","nome",p.nome));
+      var r=el("span","ret");
+      if(c.temCot&&c.retPct!==null){r.textContent=seta(c.retPct)+" "+pct(c.retPct);
+        r.classList.add(c.retPct>=0?"pos":"neg");}
+      else r.textContent="—";
+      l1.appendChild(r);card.appendChild(l1);
+
+      var g=el("div","grade");
+      g.appendChild(linha("Quantidade",qtdFmt(Number(p.quantidade))));
+      g.appendChild(linha("Investido",fmt(Number(p.valorInvestido),p.moeda)));
+      g.appendChild(linha("Vale hoje",c.atual!==null?fmt(c.atual,p.moeda):"—"));
+      g.appendChild(linha("Lucro",c.ret!==null?fmt(c.ret,p.moeda):"—",
+        c.ret===null?null:(c.ret>=0?"pos":"neg")));
+      card.appendChild(g);
+
+      if(!c.temCot)card.appendChild(el("div","msg",
+        "Sem cotação para "+p.ticker+(p.tipo==="cripto"?". Toque em Atualizar preços.":
+        ". Configure a chave de ações em Ajustes.")));
+      if(co&&co.ruim)card.appendChild(el("div","msg",
+        "A quantidade não bate com o valor investido. Em "+dataBR(p.data)+" o preço era "+
+        fmt(co.precoNaData,"USD")+", então "+qtdFmt(Number(p.quantidade))+
+        " unidades custariam "+fmt(co.custoReal,"USD")+" — e você lançou "+
+        fmt(Number(p.valorInvestido),p.moeda)+". Para esse valor seriam cerca de "+
+        qtdFmt(co.qtdCoerente)+" unidades. Toque em Editar e corrija a quantidade."));
+
+      var ac=el("div","acoes");
+      var be=el("button","b pequeno","Editar");be.type="button";
+      be.addEventListener("click",function(){abreEdicao(p);});
+      var bd=el("button","b pequeno perigo","Apagar");bd.type="button";
+      var cf=false,vt=null;
+      bd.addEventListener("click",function(){
+        if(!cf){cf=true;bd.textContent="Confirmar";
+          vt=setTimeout(function(){cf=false;bd.textContent="Apagar";},4000);return;}
+        clearTimeout(vt);apaga(p.id);
+      });
+      ac.appendChild(be);ac.appendChild(bd);card.appendChild(ac);
+      lista.appendChild(card);
+    });
+  }
+
+  function ultimaCotacao(){
+    var ts=[];
+    Object.keys(S.cotacoes).forEach(function(k){
+      var a=S.cotacoes[k].atualizadoEm;if(a)ts.push(new Date(a).getTime());});
+    ts=ts.filter(isFinite);
+    return ts.length?Math.max.apply(null,ts):null;
+  }
+  function renderFrescor(){
+    var tx=$("fTexto"),dot=$("fDot");
+    if(atualizando){dot.className="dot girando";tx.textContent="Atualizando preços…";return;}
+    var mais=ultimaCotacao();
+    if(!mais){dot.className="dot";tx.textContent="Nenhuma cotação ainda.";return;}
+    var h=(Date.now()-mais)/3600000,c=cambio();
+    dot.className="dot "+(h<24?"ok":"velho");
+    tx.textContent="Preços de "+new Date(mais).toLocaleString("pt-BR",{day:"2-digit",
+      month:"2-digit",hour:"2-digit",minute:"2-digit"})+(h>=24?" (desatualizado)":"")+
+      (c?" · dólar R$ "+c.toFixed(2).replace(".",","):"");
+  }
+
+  var ag=null;
+  function render(){
+    renderHeroi();renderAloc();renderLista();renderFrescor();
+    if(ag)cancelAnimationFrame(ag);
+    ag=requestAnimationFrame(renderGraf);
+  }
+
+  /* ================= formulário ================= */
+  function dica(){
+    var v=numero($("fValor").value),q=numero($("fQtd").value),m=$("fMoeda").value;
+    var ps=[];
+    if(isFinite(v))ps.push("Entendi "+fmt(v,m)+" investidos");
+    if(isFinite(q)&&q>0)ps.push(qtdFmt(q)+" unidades");
+    if(isFinite(v)&&isFinite(q)&&q>0)ps.push("preço médio "+fmt(v/q,m));
+    $("dicaPreco").textContent=ps.length?ps.join(" · ")+".":
+      "Confira aqui como o app entendeu os números antes de salvar.";
+  }
+  ["fValor","fQtd","fMoeda"].forEach(function(i){
+    $(i).addEventListener("input",dica);$(i).addEventListener("change",dica);});
+  function abreEdicao(p){
+    editando=p.id;$("formTitulo").textContent="Editar "+p.ticker;
+    $("fTicker").value=p.ticker;$("fTipo").value=p.tipo||"acao";$("fMoeda").value=p.moeda||"BRL";
+    $("fValor").value=String(p.valorInvestido).replace(".",",");
+    $("fQtd").value=String(p.quantidade).replace(".",",");
+    $("fData").value=p.data||"";$("fNome").value=p.nome||"";
+    $("btnSalvar").textContent="Salvar";$("btnCancelar").hidden=false;
+    dica();$("form").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function limpaForm(){
+    editando=null;$("formTitulo").textContent="Lançar posição";
+    $("form").reset();$("fData").value=hojeIso();
+    $("btnSalvar").textContent="Lançar posição";$("btnCancelar").hidden=true;
+    $("formErro").hidden=true;dica();
+  }
+  $("btnCancelar").addEventListener("click",limpaForm);
+  function erro(m){var e=$("formErro");e.textContent=m;e.hidden=false;}
+  $("form").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var tk=$("fTicker").value.trim().toUpperCase();
+    var v=numero($("fValor").value),q=numero($("fQtd").value),dt=$("fData").value;
+    if(!/^[A-Z0-9.\-]{1,15}$/.test(tk))return erro("Ticker inválido. Use algo como BTC-USD, AVGO ou PETR4.");
+    if(!isFinite(v)||v<=0)return erro("O valor investido precisa ser maior que zero.");
+    if(!isFinite(q)||q<=0)return erro("A quantidade precisa ser maior que zero.");
+    if(!dt)return erro("Informe a data da compra.");
+    if(dt>hojeIso())return erro("A data da compra não pode estar no futuro.");
+    $("formErro").hidden=true;
+    var tipo=$("fTipo").value;
+    if(tipo==="cripto"&&!/-/.test(tk))tk=tk+"-USD";
+    var corpo={ticker:tk,tipo:tipo,moeda:$("fMoeda").value,valorInvestido:v,
+      quantidade:q,data:dt,nome:$("fNome").value.trim()};
+    if(editando){
+      S.posicoes=S.posicoes.map(function(p){return p.id===editando?Object.assign({id:p.id},corpo):p;});
+    } else {corpo.id=novoId();S.posicoes.push(corpo);}
+    grava();limpaForm();render();
+    atualizarPrecos();
+  });
+  function apaga(id){
+    S.posicoes=S.posicoes.filter(function(p){return p.id!==id;});
+    grava();render();recalculaHist();
+  }
+
+  function setMoeda(m){
+    MOEDA=m;S.config.moeda=m;grava();
+    $("mUSD").setAttribute("aria-pressed",String(m==="USD"));
+    $("mBRL").setAttribute("aria-pressed",String(m==="BRL"));
+    render();
+  }
+  $("mUSD").addEventListener("click",function(){setMoeda("USD");});
+  $("mBRL").addEventListener("click",function(){setMoeda("BRL");});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-per]"),function(b){
+    b.addEventListener("click",function(){
+      PERIODO=Number(b.getAttribute("data-per"))||0;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-per]"),function(o){
+        o.setAttribute("aria-pressed",String(o===b));});
+      renderGraf();
+    });
+  });
+  var rt=null;
+  window.addEventListener("resize",function(){if(rt)clearTimeout(rt);rt=setTimeout(renderGraf,160);});
+
+  /* ================= cotações ================= */
+  var CG_IDS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",BNB:"binancecoin",XRP:"ripple",
+    ADA:"cardano",DOGE:"dogecoin",DOT:"polkadot",AVAX:"avalanche-2",LINK:"chainlink",
+    MATIC:"matic-network",POL:"polygon-ecosystem-token",LTC:"litecoin",TRX:"tron",
+    USDT:"tether",USDC:"usd-coin",TON:"the-open-network",SHIB:"shiba-inu",ATOM:"cosmos",
+    UNI:"uniswap",NEAR:"near",APT:"aptos",ARB:"arbitrum",OP:"optimism",SUI:"sui",PEPE:"pepe"};
+  function base(tk){return tk.split("-")[0];}
+  function ehB3(p){return p.tipo==="bdr"||/^[A-Z]{4}\d{1,2}$/.test(p.ticker)||/\.SA$/.test(p.ticker);}
+  function pega(url,ms){
+    var ctl=window.AbortController?new AbortController():null;
+    var t=setTimeout(function(){if(ctl)ctl.abort();},ms||12000);
+    return fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){
+      clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+    },function(e){clearTimeout(t);throw e;});
+  }
+  function espera(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function idCG(tk){
+    var b=base(tk);
+    if(CG_IDS[b])return Promise.resolve(CG_IDS[b]);
+    var cache=S.config.cgIds||(S.config.cgIds={});
+    if(cache[b])return Promise.resolve(cache[b]);
+    return pega("https://api.coingecko.com/api/v3/search?query="+encodeURIComponent(b)).then(function(j){
+      var c=(j.coins||[]).filter(function(x){return String(x.symbol).toUpperCase()===b;})[0];
+      if(!c)return null;cache[b]=c.id;return c.id;
+    }).catch(function(){return null;});
+  }
+
+  function atualizarPrecos(){
+    if(atualizando)return Promise.resolve();
+    if(!navigator.onLine){aviso("Sem internet. Mostrando os últimos preços guardados.");return Promise.resolve();}
+    atualizando=true;renderFrescor();$("btnAtualizar").disabled=true;
+    var agora=new Date().toISOString(),falhas=[];
+    var cripto=[],eua=[],b3=[];
+    var vistos={};
+    S.posicoes.forEach(function(p){
+      if(vistos[p.ticker])return;vistos[p.ticker]=1;
+      if(p.tipo==="cripto")cripto.push(p.ticker);
+      else if(ehB3(p))b3.push(p.ticker);
+      else eua.push(p.ticker);
+    });
+
+    /* 1. dólar */
+    var pDolar=pega("https://economia.awesomeapi.com.br/json/last/USD-BRL").then(function(j){
+      var v=Number(j&&j.USDBRL&&j.USDBRL.bid);
+      if(!(v>0))throw new Error("sem dólar");
+      S.cambio={usdbrl:v,atualizadoEm:agora,fonte:"AwesomeAPI"};
+    }).catch(function(){
+      return pega("https://open.er-api.com/v6/latest/USD").then(function(j){
+        var v=Number(j&&j.rates&&j.rates.BRL);
+        if(v>0)S.cambio={usdbrl:v,atualizadoEm:agora,fonte:"ExchangeRate-API"};
+      }).catch(function(){falhas.push("dólar");});
+    });
+
+    /* 2. cripto: CoinGecko, sem chave */
+    var mapa={};
+    var pCripto=Promise.all(cripto.map(function(tk){return idCG(tk).then(function(id){if(id)mapa[tk]=id;else falhas.push(tk);});}))
+    .then(function(){
+      var ids=Object.keys(mapa).map(function(k){return mapa[k];});
+      if(!ids.length)return;
+      return pega("https://api.coingecko.com/api/v3/simple/price?ids="+
+        encodeURIComponent(ids.join(","))+"&vs_currencies=usd").then(function(j){
+        Object.keys(mapa).forEach(function(tk){
+          var v=j[mapa[tk]]&&Number(j[mapa[tk]].usd);
+          if(v>0)S.cotacoes[tk]={ticker:tk,preco:v,moeda:"USD",atualizadoEm:agora,fonte:"CoinGecko"};
+          else falhas.push(tk);
+        });
+      }).catch(function(){Object.keys(mapa).forEach(function(tk){falhas.push(tk);});});
+    });
+
+    /* 3. ações EUA: Finnhub (chave grátis) */
+    var pEua=Promise.all(eua.map(function(tk){
+      var k=(S.config.finnhub||"").trim();
+      if(!k){falhas.push(tk+" (sem chave Finnhub)");return null;}
+      return pega("https://finnhub.io/api/v1/quote?symbol="+encodeURIComponent(tk)+"&token="+encodeURIComponent(k))
+        .then(function(j){var v=Number(j&&j.c);
+          if(v>0)S.cotacoes[tk]={ticker:tk,preco:v,moeda:"USD",atualizadoEm:agora,fonte:"Finnhub"};
+          else falhas.push(tk);})
+        .catch(function(){falhas.push(tk);});
+    }));
+
+    /* 4. B3 / BDR: brapi (token grátis) */
+    var pB3=Promise.all(b3.map(function(tk){
+      var k=(S.config.brapi||"").trim(),sym=tk.replace(/\.SA$/,"");
+      return pega("https://brapi.dev/api/quote/"+encodeURIComponent(sym)+(k?"?token="+encodeURIComponent(k):""))
+        .then(function(j){var r=j&&j.results&&j.results[0],v=r&&Number(r.regularMarketPrice);
+          if(v>0)S.cotacoes[tk]={ticker:tk,preco:v,moeda:"BRL",nome:r.longName||"",atualizadoEm:agora,fonte:"brapi"};
+          else falhas.push(tk);})
+        .catch(function(){falhas.push(tk+(k?"":" (sem token brapi)"));});
+    }));
+
+    return Promise.all([pDolar,pCripto,pEua,pB3]).then(function(){
+      grava();render();
+      return baixaHistorico(mapa);
+    }).then(function(){
+      atualizando=false;$("btnAtualizar").disabled=false;grava();render();
+      aviso(falhas.length?"Não consegui atualizar: "+falhas.join(", ")+".":"");
+    }).catch(function(){
+      atualizando=false;$("btnAtualizar").disabled=false;render();
+      aviso("Não deu para atualizar agora. Tente de novo em instantes.");
+    });
+  }
+  $("btnAtualizar").addEventListener("click",function(){atualizarPrecos();});
+
+  /* histórico diário (cripto) para a curva de rentabilidade */
+  function baixaHistorico(mapa){
+    var tks=Object.keys(mapa);
+    if(!tks.length){recalculaHist();return Promise.resolve();}
+    var ini=S.posicoes.map(function(p){return p.data;}).filter(Boolean).sort()[0]||hojeIso();
+    var dias=Math.min(365,Math.ceil((Date.now()-new Date(ini+"T00:00:00Z").getTime())/864e5)+2);
+    var porAtivo=(S.hist&&S.hist.porAtivo)||{};
+    var cadeia=Promise.resolve();
+    tks.forEach(function(tk,i){
+      cadeia=cadeia.then(function(){return i?espera(1200):null;}).then(function(){
+        return pega("https://api.coingecko.com/api/v3/coins/"+mapa[tk]+
+          "/market_chart?vs_currency=usd&days="+dias+"&interval=daily",15000);
+      }).then(function(j){
+        var porDia={};
+        (j.prices||[]).forEach(function(pr){
+          var d=new Date(pr[0]).toISOString().slice(0,10);porDia[d]=Number(pr[1]);});
+        var c=S.cotacoes[tk];if(c&&c.preco)porDia[hojeIso()]=Number(c.preco);
+        var ds=Object.keys(porDia).sort();
+        if(ds.length)porAtivo[tk]={datas:ds,precos:ds.map(function(d){return porDia[d];})};
+      }).catch(function(){});
+    });
+    return cadeia.then(function(){
+      S.hist=Object.assign({},S.hist||{},{porAtivo:porAtivo});
+      recalculaHist();
+    });
+  }
+  /* rentabilidade ponderada no tempo: compra nova entra como aporte, não como lucro */
+  function recalculaHist(){
+    var pa=(S.hist&&S.hist.porAtivo)||{};
+    var ps=S.posicoes.filter(function(p){return pa[p.ticker]&&p.data;});
+    if(!ps.length){if(S.hist){S.hist.datas=[];S.hist.twr=[];}grava();render();return;}
+    var ini=ps.map(function(p){return p.data;}).sort()[0];
+    var set={};
+    ps.forEach(function(p){pa[p.ticker].datas.forEach(function(d){if(d>=ini)set[d]=1;});});
+    var datas=Object.keys(set).sort();
+    var idx={};Object.keys(pa).forEach(function(tk){
+      var m={};pa[tk].datas.forEach(function(d,i){m[d]=pa[tk].precos[i];});idx[tk]=m;});
+    function precoEm(tk,d){
+      var m=idx[tk];if(m[d]!==undefined)return m[d];
+      var ant=null;pa[tk].datas.forEach(function(x){if(x<=d)ant=m[x];});return ant;
+    }
+    var twr=[],acum=1,vAnt=null;
+    datas.forEach(function(d){
+      var v=0,f=0;
+      ps.forEach(function(p){
+        if(p.data>d)return;var pr=precoEm(p.ticker,d);if(!(pr>0))return;
+        var val=p.quantidade*pr;v+=val;if(p.data===d)f+=val;
+      });
+      if(vAnt>0)acum*=(v-f)/vAnt;
+      twr.push(acum-1);vAnt=v;
+    });
+    S.hist.datas=datas;S.hist.twr=twr;
+    grava();render();
+  }
+
+  /* ================= ajustes / backup ================= */
+  function abreAjustes(){
+    $("cFinnhub").value=S.config.finnhub||"";$("cBrapi").value=S.config.brapi||"";
+    $("okBackup").hidden=true;$("erroBackup").hidden=true;$("txtImport").value="";
+    $("ajustes").hidden=false;
+  }
+  function fechaAjustes(){$("ajustes").hidden=true;}
+  $("btnAjustes").addEventListener("click",abreAjustes);
+  $("btnVazioImport").addEventListener("click",abreAjustes);
+  $("ajustes").addEventListener("click",function(ev){if(ev.target===$("ajustes"))fechaAjustes();});
+  $("btnSalvarAjustes").addEventListener("click",function(){
+    var antes=(S.config.finnhub||"")+"|"+(S.config.brapi||"");
+    S.config.finnhub=$("cFinnhub").value.trim();S.config.brapi=$("cBrapi").value.trim();
+    grava();fechaAjustes();
+    if(antes!==S.config.finnhub+"|"+S.config.brapi)atualizarPrecos();
+  });
+  function okB(t){$("erroBackup").hidden=true;$("okBackup").textContent=t;$("okBackup").hidden=false;}
+  function erroB(t){$("okBackup").hidden=true;$("erroBackup").textContent=t;$("erroBackup").hidden=false;}
+
+  $("btnExportar").addEventListener("click",function(){
+    var txt=JSON.stringify(Object.assign({exportadoEm:new Date().toISOString()},S),null,1);
+    var nome="flow-backup-"+hojeIso()+".json";
+    try{
+      var arq=new File([txt],nome,{type:"application/json"});
+      if(navigator.canShare&&navigator.canShare({files:[arq]})){
+        navigator.share({files:[arq],title:"Backup FLOW"}).then(function(){okB("Backup exportado.");})
+          .catch(function(e){if(e&&e.name!=="AbortError")copia(txt);});
+        return;
+      }
+    }catch(e){}
+    try{
+      var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));
+      a.download=nome;document.body.appendChild(a);a.click();a.remove();okB("Backup baixado.");
+    }catch(e){copia(txt);}
+  });
+  function copia(txt){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){okB("Backup copiado. Cole num lugar seguro (ex.: Notas).");})
+        .catch(function(){$("txtImport").value=txt;okB("Copie o texto da caixa abaixo.");});
+    } else {$("txtImport").value=txt;okB("Copie o texto da caixa abaixo.");}
+  }
+  function importa(txt){
+    var o;
+    try{o=JSON.parse(txt);}catch(e){return erroB("Esse texto não é um backup do FLOW válido.");}
+    if(!o||!Array.isArray(o.posicoes))return erroB("Esse arquivo não tem posições do FLOW.");
+    var cfg=S.config;S=normaliza(o);
+    if(!S.config.finnhub)S.config.finnhub=cfg.finnhub;
+    if(!S.config.brapi)S.config.brapi=cfg.brapi;
+    MOEDA=S.config.moeda==="USD"?"USD":"BRL";setMoeda(MOEDA);
+    grava();render();
+    okB("Importado: "+S.posicoes.length+(S.posicoes.length===1?" posição.":" posições."));
+    setTimeout(function(){fechaAjustes();atualizarPrecos();},900);
+  }
+  $("btnImportarArq").addEventListener("click",function(){$("arqImport").click();});
+  $("arqImport").addEventListener("change",function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    var r=new FileReader();r.onload=function(){importa(String(r.result));};
+    r.onerror=function(){erroB("Não consegui ler o arquivo.");};r.readAsText(f);this.value="";
+  });
+  $("btnImportarTxt").addEventListener("click",function(){
+    var t=$("txtImport").value.trim();if(!t)return erroB("Cole o backup na caixa primeiro.");importa(t);
+  });
+  var zc=false;
+  $("btnZerar").addEventListener("click",function(){
+    if(!zc){zc=true;this.textContent="Toque de novo para apagar tudo";
+      var b=this;setTimeout(function(){zc=false;b.textContent="Apagar todos os dados";},4000);return;}
+    var cfg=S.config;S=VAZIO();S.config.finnhub=cfg.finnhub;S.config.brapi=cfg.brapi;
+    grava();render();fechaAjustes();
+  });
+
+  /* ================= abertura e início ================= */
+  function fechaAbertura(){$("abertura").hidden=true;
+    try{sessionStorage.setItem("flow_entrou","1");}catch(e){}}
+  $("abEntrar").addEventListener("click",fechaAbertura);
+  try{if(sessionStorage.getItem("flow_entrou")==="1")$("abertura").hidden=true;}catch(e){}
+
+  $("fData").value=hojeIso();
+  setMoeda(MOEDA);
+  render();
+
+  /* atualiza sozinho ao abrir e ao voltar para o app, se o preço tiver mais de 10 min */
+  function talvezAtualize(){
+    var u=ultimaCotacao();
+    if(S.posicoes.length&&(!u||Date.now()-u>10*60*1000))atualizarPrecos();
+  }
+  talvezAtualize();
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)talvezAtualize();});
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+  }
+})();
+</script>
+</body>
+</html>
