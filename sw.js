@@ -1,6 +1,6 @@
 /* FLOW: guarda o app no aparelho para abrir rápido e sem internet.
    Cotações (sites externos) nunca passam pelo cache. */
-var VERSAO = "flow-v8";
+var VERSAO = "flow-v7";
 var ARQUIVOS = ["./", "./index.html", "./manifest.json",
   "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
@@ -26,13 +26,5 @@ self.addEventListener("fetch", function (e) {
     return r;
   }).catch(function () {
     return caches.match(e.request).then(function (r) { return r || caches.match("./index.html"); });
-  }));
-});
-
-self.addEventListener("notificationclick", function (e) {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) { if ("focus" in cs[i]) return cs[i].focus(); }
-    return self.clients.openWindow("./");
   }));
 });
