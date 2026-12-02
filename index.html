@@ -143,6 +143,22 @@ label{display:block;font-size:.65rem;text-transform:uppercase;letter-spacing:.06
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:.46rem .55rem;border-radius:8px;
   border:1px solid var(--border);background:var(--bg);color:var(--fg)}
 .dica{font-size:.72rem;color:var(--muted);margin-top:.55rem}
+.rfbox{border:1px solid var(--border);border-radius:12px;padding:.7rem;margin:0 0 .8rem}
+.rfbox .campos{margin:0}
+.rfbox select,.rfbox input{width:100%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:60;
+  background:var(--fg);color:var(--bg);border-radius:12px;padding:.7rem .9rem;font-size:.82rem;font-weight:600;
+  max-width:min(92vw,420px);box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;gap:.6rem;align-items:flex-start}
+.toast button{background:none;border:0;color:inherit;font:inherit;font-size:1rem;cursor:pointer;padding:0}
+.alertas{margin-top:.9rem;border-top:1px solid var(--border);padding-top:.8rem}
+.alertas h4{font-size:.8rem;font-weight:600;margin:0 0 .45rem}
+.alinha{display:flex;gap:.5rem;align-items:center}
+.alinha input{flex:1;min-width:0}
+.alista{margin-top:.55rem;display:flex;flex-direction:column;gap:.35rem}
+.aitem{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;
+  border:1px solid var(--border);border-radius:10px;padding:.4rem .6rem}
+.aitem.feito{opacity:.55}
+.aitem button{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;font-size:.9rem}
 .erro{font-size:.77rem;color:var(--neg);margin-top:.55rem}
 .form .rodape{display:flex;gap:.5rem;margin-top:.8rem;flex-wrap:wrap}
 .vazio{background:var(--surface);border:1px dashed var(--border);border-radius:14px;
@@ -254,6 +270,16 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     <div class="gsub" id="gSub"></div>
     <div class="gframe"><iframe id="gIframe" title="Gráfico do ativo" loading="lazy" allowfullscreen></iframe></div>
     <div class="gpe">Gráfico de 1 ano em US$ (TradingView). Ações dos EUA podem vir com ~15 min de atraso no gráfico.</div>
+    <div class="alertas">
+      <h4>Alerta de preço</h4>
+      <div class="alinha">
+        <input id="aAlvo" inputmode="decimal" placeholder="Preço alvo em US$">
+        <button type="button" class="b primario" id="aCriar">Criar alerta</button>
+      </div>
+      <div class="dica" id="aDica">O app avisa quando o preço chegar ao alvo, subindo ou caindo.</div>
+      <button type="button" class="b pequeno" id="aNotif" hidden style="margin-top:.5rem">Ativar notificações no iPhone</button>
+      <div class="alista" id="aLista"></div>
+    </div>
   </div>
 </div>
 
@@ -283,6 +309,18 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       <input id="cFinnhub" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="campo"><label for="cBrapi">Token brapi</label>
       <input id="cBrapi" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+
+    <h4>Juros para a renda fixa</h4>
+    <p>O app busca o CDI e o IPCA no Banco Central. Se não conseguir, usa os valores abaixo (edite se mudarem).</p>
+    <div class="campo"><label for="cCdi">CDI (% ao ano)</label>
+      <input id="cCdi" inputmode="decimal"></div>
+    <div class="campo"><label for="cIpca">IPCA 12 meses (%)</label>
+      <input id="cIpca" inputmode="decimal"></div>
+    <div class="dica" id="cTaxasInfo"></div>
+
+    <h4>Alertas de preço</h4>
+    <p>Crie alertas tocando no ativo, na carteira. Eles funcionam com o app aberto ou ao reabri-lo.</p>
+    <div class="alista" id="aTodos"></div>
 
     <h4>Zona de perigo</h4>
     <div class="rodape" style="margin-top:0">
@@ -323,6 +361,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   </section>
 
   <div class="aviso" id="aviso" hidden><span id="avisoTexto"></span></div>
+  <div class="toast" id="toast" hidden><span id="toastTexto"></span><button type="button" id="toastX" aria-label="Fechar">✕</button></div>
 
 
   <section class="bloco" id="blocoAloc" hidden>
@@ -346,12 +385,27 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     <input type="hidden" id="fTicker" value="">
     <input type="hidden" id="fTipo" value="cripto">
     <input type="hidden" id="fMoeda" value="BRL">
+    <div class="rfbox" id="rfCampos" hidden>
+      <div class="campos">
+        <div style="grid-column:1/-1"><label for="rfNome">Nome do título</label>
+          <input id="rfNome" placeholder="CDB Banco Inter 2028" autocomplete="off"></div>
+        <div><label for="rfIdx">Rentabilidade</label>
+          <select id="rfIdx"><option value="cdi">% do CDI</option><option value="pre">Prefixado (% a.a.)</option>
+            <option value="ipca">IPCA + (% a.a.)</option><option value="selic">Tesouro Selic (Selic + %)</option></select></div>
+        <div><label for="rfTaxa" id="rfTaxaRot">% do CDI</label>
+          <input id="rfTaxa" inputmode="decimal" placeholder="110"></div>
+        <div><label for="rfIr">Imposto de renda</label>
+          <select id="rfIr"><option value="ir">Tem IR (CDB, Tesouro)</option><option value="isento">Isento (LCI, LCA, CRI, CRA)</option></select></div>
+        <div><label for="rfVenc">Vencimento (opcional)</label>
+          <input id="rfVenc" type="date"></div>
+      </div>
+    </div>
     <div class="campos">
       <div><label for="fValor">Valor investido (R$)</label>
         <input id="fValor" inputmode="decimal" placeholder="1000" required></div>
       <div><label for="fData">Data da compra</label>
         <input id="fData" type="date" required></div>
-      <div><label for="fQtd">Quantidade <span style="text-transform:none;letter-spacing:0;opacity:.7">(calculada)</span></label>
+      <div id="campoQtd"><label for="fQtd">Quantidade <span style="text-transform:none;letter-spacing:0;opacity:.7">(calculada)</span></label>
         <input id="fQtd" inputmode="decimal" placeholder="—" required></div>
       <div><label for="fNome">Onde está (opcional)</label>
         <input id="fNome" placeholder="Binance" autocomplete="off"></div>
@@ -427,7 +481,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   /* ================= armazenamento local ================= */
   var CHAVE="flow_v1";
   var VAZIO=function(){return {app:"FLOW",versao:1,posicoes:[],cotacoes:{},cambio:null,
-    hist:null,config:{finnhub:"",brapi:"",moeda:"BRL"}};};
+    hist:null,config:{finnhub:"",brapi:"",moeda:"BRL",sim:null,cgIds:null,ultHist:0,taxas:null,alertas:[]}}};
   var S=carrega();
   function carrega(){
     try{var t=localStorage.getItem(CHAVE);if(t){var o=JSON.parse(t);return normaliza(o);}}
@@ -442,11 +496,13 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       tipo:p.tipo||"acao",moeda:p.moeda==="USD"?"USD":"BRL",
       valorInvestido:Number(p.valorInvestido)||0,quantidade:Number(p.quantidade)||0,
       data:typeof p.data==="string"?p.data:"",nome:typeof p.nome==="string"?p.nome:"",
-      cambioCompra:Number(p.cambioCompra)>0?Number(p.cambioCompra):undefined};}):[];
+      cambioCompra:Number(p.cambioCompra)>0?Number(p.cambioCompra):undefined,
+      indexador:p.indexador,taxa:Number(p.taxa)||undefined,isento:!!p.isento,vencimento:p.vencimento||"",onde:p.onde||""};}):[];
     if(o.cotacoes&&typeof o.cotacoes==="object")b.cotacoes=o.cotacoes;
     if(o.cambio&&isFinite(Number(o.cambio.usdbrl)))b.cambio=o.cambio;
     if(o.hist&&Array.isArray(o.hist.datas)&&Array.isArray(o.hist.twr))b.hist=o.hist;
     if(o.config)for(var k in b.config)if(o.config[k]!==undefined)b.config[k]=o.config[k];
+    if(!Array.isArray(b.config.alertas))b.config.alertas=[];
     return b;
   }
   function grava(){
@@ -530,6 +586,8 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
             ruim:Math.abs(custoUSD/invUSD-1)>0.08};
   }
   function calcula(p){
+    if(p.tipo==="rf"){var r=valorRF(p),inv0=Number(p.valorInvestido);
+      return {preco:null,atual:r.bruto,ret:r.bruto-inv0,retPct:inv0>0?(r.bruto-inv0)/inv0:null,temCot:true,rf:r};}
     var c=S.cotacoes[p.ticker.toUpperCase()];
     var preco=c&&isFinite(Number(c.preco))?Number(c.preco):null;
     var mc=c&&c.moeda?c.moeda:p.moeda;
@@ -653,7 +711,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       var c=calcula(p);if(!c.temCot)return;
       var v=conv(c.atual,p.moeda,MOEDA);
       if(v===null||v<=0)return;
-      it.push({ticker:p.ticker+(p.nome?" · "+p.nome:""),valor:v,cor:corDe(p.ticker)});
+      it.push({ticker:p.tipo==="rf"?(p.nome||"Renda fixa"):p.ticker+(p.nome?" · "+p.nome:""),valor:v,cor:corDe(p.ticker)});
     });
     var tot=it.reduce(function(s,i){return s+i.valor;},0);
     it.forEach(function(i){i.peso=tot>0?i.valor/tot:0;});
@@ -748,10 +806,13 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       var sw=el("span");sw.style.cssText="width:10px;height:10px;border-radius:2px;flex:none;background:var("+corDe(p.ticker)+")";
       l1.appendChild(sw);
       l1.appendChild(el("span","tick",p.ticker));
-      l1.appendChild(el("span","chip",{acao:"ação",cripto:"cripto",etf:"ETF",bdr:"BDR"}[p.tipo]||p.tipo));
-      if(p.moeda!=="USD")l1.appendChild(el("span","chip",p.moeda));
+      if(p.tipo==="rf"){l1.lastChild.textContent=p.nome||"Renda fixa";}
+      l1.appendChild(el("span","chip",{acao:"ação",cripto:"cripto",etf:"ETF",bdr:"BDR",rf:"renda fixa"}[p.tipo]||p.tipo));
+      if(p.moeda!=="USD"&&p.tipo!=="rf")l1.appendChild(el("span","chip",p.moeda));
+      var nAl=alertasDe(p.ticker).filter(function(a){return !a.disparado;});
+      if(nAl.length)l1.appendChild(el("span","chip","🔔 "+nAl.map(function(a){return fmt(a.alvo,"USD");}).join(" · ")));
       if(co&&co.ruim)l1.appendChild(el("span","chip alerta","conferir"));
-      if(p.nome)l1.appendChild(el("span","nome",p.nome));
+      if(p.nome&&p.tipo!=="rf")l1.appendChild(el("span","nome",p.nome));
       var r=el("span","ret");
       if(c.temCot&&c.retPct!==null){r.textContent=seta(c.retPct)+" "+pct(c.retPct);
         r.classList.add(c.retPct>=0?"pos":"neg");}
@@ -759,6 +820,27 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       l1.appendChild(r);card.appendChild(l1);
 
       var g=el("div","grade");
+      if(p.tipo==="rf"){
+        g.appendChild(linha("Rentabilidade",rotuloRF(p)));
+        g.appendChild(linha("Aplicado em",dataBR(p.data)));
+        g.appendChild(linha("Investido",fmt(Number(p.valorInvestido),"BRL")));
+        g.appendChild(linha("Vale hoje (bruto)",fmt(c.rf.bruto,"BRL")));
+        g.appendChild(linha(p.isento?"Líquido (isento de IR)":"Líquido de IR ("+(c.rf.aliq*100).toFixed(1).replace(".",",")+"%)",fmt(c.rf.liquido,"BRL")));
+        g.appendChild(linha("Lucro bruto",fmt(c.ret,"BRL"),c.ret>=0?"pos":"neg"));
+        if(p.vencimento)g.appendChild(linha("Vencimento",dataBR(p.vencimento)));
+        card.appendChild(g);
+        card.appendChild(el("div","dica","Estimativa com "+(p.indexador==="ipca"?"IPCA de "+numBR(taxas().ipca,2)+"% a.a.":
+          p.indexador==="pre"?"taxa fixa":"CDI de "+numBR(taxas().cdi,2)+"% a.a.")+" e dias úteis desde a aplicação. O valor exato está no seu banco/corretora."));
+        var acR=el("div","acoes");
+        var beR=el("button","b pequeno","Editar");beR.type="button";beR.addEventListener("click",function(){abreEdicao(p);});
+        var bdR=el("button","b pequeno perigo","Apagar");bdR.type="button";var cfR=false,vtR=null;
+        bdR.addEventListener("click",function(){
+          if(!cfR){cfR=true;confirmando++;bdR.textContent="Confirmar";
+            vtR=setTimeout(function(){cfR=false;confirmando--;bdR.textContent="Apagar";},4000);return;}
+          clearTimeout(vtR);confirmando=Math.max(0,confirmando-1);apaga(p.id);});
+        acR.appendChild(beR);acR.appendChild(bdR);card.appendChild(acR);
+        lista.appendChild(card);return;
+      }
       /* preço do ativo sempre em US$; valores da posição na moeda em que foi lançada */
       var precoAgora=precoUSD(p.ticker),pc=precoCompra(p);
       var lp=linha("Preço agora",precoAgora!==null?fmt(precoAgora,"USD"):"—");
@@ -838,6 +920,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
   /* ================= formulário ================= */
   function dica(){
+    if($("fTipo").value==="rf"){previaRF();return;}
     var v=numero($("fValor").value),q=numero($("fQtd").value),m=$("fMoeda").value;
     var ps=[];
     if(isFinite(v))ps.push("Entendi "+fmt(v,m)+" investidos");
@@ -854,30 +937,174 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     $("fValor").value=String(p.valorInvestido).replace(".",",");
     $("fQtd").value=String(p.quantidade).replace(".",",");
     $("fData").value=p.data||"";$("fNome").value=p.nome||"";
+    if(p.tipo==="rf"){$("formTitulo").textContent="Editar "+(p.nome||"renda fixa");
+      $("rfNome").value=p.nome||"";$("fNome").value=p.onde||"";$("rfIdx").value=p.indexador||"cdi";
+      $("rfTaxa").value=p.taxa?String(p.taxa).replace(".",","):"";$("rfIr").value=p.isento?"isento":"ir";
+      $("rfVenc").value=p.vencimento||"";rotTaxaRF();}
     $("btnSalvar").textContent="Salvar";$("btnCancelar").hidden=false;qtdManual=false;marcaAtivo();
-    dica();$("form").scrollIntoView({behavior:"smooth",block:"center"});
+    dica();if(p.tipo==="rf")previaRF();$("form").scrollIntoView({behavior:"smooth",block:"center"});
   }
   function limpaForm(){
     editando=null;$("formTitulo").textContent="Lançar posição";
     $("form").reset();$("fData").value=hojeIso();
     $("btnSalvar").textContent="Lançar posição";$("btnCancelar").hidden=true;
     $("fTicker").value="";$("fTipo").value="cripto";$("fMoeda").value="BRL";
+    $("rfNome").value="";$("rfTaxa").value="";$("rfVenc").value="";$("rfIdx").value="cdi";$("rfIr").value="ir";rotTaxaRF();
     $("formErro").hidden=true;qtdManual=false;ultCalc=null;marcaAtivo();dica();
   }
   $("btnCancelar").addEventListener("click",limpaForm);
   function erro(m){var e=$("formErro");e.textContent=m;e.hidden=false;}
   var ATIVOS=[{tk:"BTC-USD",rot:"BTC",nome:"Bitcoin",tipo:"cripto"},{tk:"ETH-USD",rot:"ETH",nome:"Ethereum",tipo:"cripto"},
     {tk:"AVGO",rot:"AVGO",nome:"Broadcom",tipo:"acao"},{tk:"NVDA",rot:"NVDA",nome:"NVIDIA",tipo:"acao"},
-    {tk:"ANT",rot:"ANT",nome:"Anthropic",tipo:"acao"}];
+    {tk:"ANT",rot:"ANT",nome:"Anthropic",tipo:"acao"},{tk:"RF",rot:"Renda fixa",nome:"",tipo:"rf"}];
   var NOME_ACAO={};ATIVOS.forEach(function(a){if(a.tipo!=="cripto")NOME_ACAO[a.tk]=a.nome;});
-  function marcaAtivo(){var tk=$("fTicker").value;
-    Array.prototype.forEach.call($("bancoAcoes").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.tk===tk));});}
+  function marcaAtivo(){var tk=$("fTicker").value,rf=$("fTipo").value==="rf";
+    Array.prototype.forEach.call($("bancoAcoes").children,function(b){
+      b.setAttribute("aria-pressed",String(rf?b.dataset.tk==="RF":b.dataset.tk===tk));});
+    $("rfCampos").hidden=!rf;$("campoQtd").hidden=rf;
+    $("fValor").previousElementSibling.textContent=rf?"Valor aplicado (R$)":"Valor investido (R$)";
+    $("fData").previousElementSibling.textContent=rf?"Data da aplicação":"Data da compra";
+    $("fNome").placeholder=rf?"Inter, XP, Nubank…":"Binance";
+    if(rf)$("fQtd").value="1";}
   (function(){var box=$("bancoAcoes");if(!box)return;
     ATIVOS.forEach(function(a){var b=document.createElement("button");b.type="button";b.dataset.tk=a.tk;
-      b.textContent=a.rot+" · "+a.nome;b.setAttribute("aria-pressed","false");
-      b.addEventListener("click",function(){$("fTicker").value=a.tk;$("fTipo").value=a.tipo;
+      b.textContent=a.nome?a.rot+" · "+a.nome:a.rot;b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",function(){
+        var eraRf=$("fTipo").value==="rf";
+        if(!(editando&&a.tipo==="rf"&&eraRf))$("fTicker").value=a.tk;$("fTipo").value=a.tipo;
+        if(eraRf&&a.tipo!=="rf"){$("fQtd").value="";qtdManual=false;}
         if(!editando)$("fMoeda").value="BRL";marcaAtivo();agendaCalc();$("fValor").focus();});
       box.appendChild(b);});})();
+  /* ===== alertas de preço ===== */
+  function alertasDe(tk){return (S.config.alertas||[]).filter(function(a){return a.tk===tk;});}
+  function toast(t){$("toastTexto").textContent=t;$("toast").hidden=false;
+    clearTimeout(toast.t);toast.t=setTimeout(function(){$("toast").hidden=true;},15000);}
+  $("toastX").addEventListener("click",function(){$("toast").hidden=true;});
+  function notifica(titulo,corpo){
+    if(!("Notification" in window)||Notification.permission!=="granted")return;
+    var op={body:corpo,icon:"icon-192.png",badge:"icon-192.png",tag:"flow-"+titulo};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready)
+      navigator.serviceWorker.ready.then(function(r){return r.showNotification(titulo,op);})
+        .catch(function(){try{new Notification(titulo,op);}catch(e){}});
+    else try{new Notification(titulo,op);}catch(e){}
+  }
+  function checaAlertas(){
+    var mudou=false;
+    (S.config.alertas||[]).forEach(function(a){
+      if(a.disparado)return;var pr=precoUSD(a.tk);if(!(pr>0))return;
+      if((a.dir==="acima"&&pr>=a.alvo)||(a.dir==="abaixo"&&pr<=a.alvo)){
+        a.disparado=true;a.em=new Date().toISOString();a.precoEm=pr;mudou=true;
+        var nm=base(a.tk),msg=nm+" "+(a.dir==="acima"?"subiu para ":"caiu para ")+fmt(pr,"USD")+
+          " (alvo "+fmt(a.alvo,"USD")+").";
+        toast("🔔 "+msg);notifica("FLOW · alerta de "+nm,msg);
+        if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
+      }
+    });
+    if(mudou){grava();pendRender=true;if(gAtual)renderAlertasGraf();renderAlertasTodos();}
+  }
+  function itemAlerta(a,comNome){
+    var d=el("div","aitem"+(a.disparado?" feito":""));
+    d.appendChild(el("span",null,(comNome?base(a.tk)+" · ":"")+(a.dir==="acima"?"↑ subir até ":"↓ cair até ")+fmt(a.alvo,"USD")+
+      (a.disparado?" · disparou "+new Date(a.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"")));
+    var x=el("button",null,"✕");x.type="button";x.setAttribute("aria-label","Apagar alerta");
+    x.addEventListener("click",function(){S.config.alertas=S.config.alertas.filter(function(o){return o.id!==a.id;});
+      grava();renderAlertasGraf();renderAlertasTodos();pendRender=true;});
+    d.appendChild(x);return d;
+  }
+  function renderAlertasGraf(){
+    var box=$("aLista");if(!box)return;box.textContent="";
+    if(!gAtual)return;alertasDe(gAtual.ticker).forEach(function(a){box.appendChild(itemAlerta(a,false));});
+    $("aNotif").hidden=!("Notification" in window)||Notification.permission==="granted";
+  }
+  function renderAlertasTodos(){
+    var box=$("aTodos");if(!box)return;box.textContent="";
+    var l=S.config.alertas||[];
+    if(!l.length){box.appendChild(el("div","dica","Nenhum alerta criado."));return;}
+    l.forEach(function(a){box.appendChild(itemAlerta(a,true));});
+  }
+  $("aCriar").addEventListener("click",function(){
+    if(!gAtual)return;var alvo=numero($("aAlvo").value),pr=precoUSD(gAtual.ticker);
+    if(!(alvo>0)){$("aDica").textContent="Digite o preço alvo em US$.";return;}
+    if(!(pr>0)){$("aDica").textContent="Ainda sem cotação deste ativo; tente após atualizar os preços.";return;}
+    var dir=alvo>=pr?"acima":"abaixo";
+    S.config.alertas.push({id:novoId(),tk:gAtual.ticker,alvo:alvo,dir:dir,criado:new Date().toISOString(),disparado:false});
+    grava();$("aAlvo").value="";
+    $("aDica").textContent="Alerta criado: aviso quando "+base(gAtual.ticker)+(dir==="acima"?" subir até ":" cair até ")+fmt(alvo,"USD")+
+      " (agora "+fmt(pr,"USD")+").";
+    renderAlertasGraf();renderAlertasTodos();pendRender=true;
+  });
+  $("aNotif").addEventListener("click",function(){
+    if(!("Notification" in window))return;
+    Notification.requestPermission().then(function(r){
+      $("aDica").textContent=r==="granted"?"Notificações ativadas.":"O iPhone não permitiu notificações. Ative em Ajustes do iPhone › Notificações › FLOW.";
+      renderAlertasGraf();});
+  });
+
+  /* ===== renda fixa ===== */
+  var TAXA_PADRAO={cdi:13.65,ipca:4.6};
+  function taxas(){var t=S.config.taxas||{};
+    return {cdi:Number(t.cdi)>0?Number(t.cdi):TAXA_PADRAO.cdi,ipca:Number(t.ipca)>0?Number(t.ipca):TAXA_PADRAO.ipca,
+      em:t.em||"",fonte:t.fonte||"padrão"};}
+  function buscaTaxas(){
+    var u="https://api.bcb.gov.br/dados/serie/bcdata.sgs.";
+    function ult(serie){return pega(u+serie+"/dados/ultimos/1?formato=json",10000).then(function(j){
+      var v=Number(String(j&&j[0]&&j[0].valor).replace(",","."));if(!(v>0))throw 0;return v;});}
+    return Promise.all([ult(4389).catch(function(){return null;}),ult(13522).catch(function(){return null;})]).then(function(r){
+      if(!r[0]&&!r[1])return;
+      var t=S.config.taxas||{};
+      if(r[0])t.cdi=r[0];if(r[1])t.ipca=r[1];
+      t.em=new Date().toISOString();t.fonte="Banco Central";S.config.taxas=t;
+    });
+  }
+  function diasUteis(a,b){
+    var d=new Date(a+"T12:00:00Z"),f=new Date(b+"T12:00:00Z"),n=0;
+    if(!(f>d))return 0;
+    var tot=Math.round((f-d)/864e5),sem=Math.floor(tot/7);n=sem*5;
+    var w=d.getUTCDay();
+    for(var i=0;i<tot%7;i++){w=(w+1)%7;if(w!==0&&w!==6)n++;}
+    return n;
+  }
+  function fatorRF(idx,taxa,du){
+    var t=taxas(),x=Number(taxa)||0;
+    if(idx==="pre")return Math.pow(1+x/100,du/252);
+    if(idx==="ipca")return Math.pow((1+t.ipca/100)*(1+x/100),du/252);
+    if(idx==="selic")return Math.pow((1+(t.cdi+0.1)/100)*(1+x/100),du/252);
+    var diario=Math.pow(1+t.cdi/100,1/252)-1;
+    return Math.pow(1+diario*(x>0?x:100)/100,du);
+  }
+  function aliqIR(diasCorridos){return diasCorridos<=180?.225:diasCorridos<=360?.2:diasCorridos<=720?.175:.15;}
+  function valorRF(p,ate){
+    var fim=ate||hojeIso();if(p.vencimento&&p.vencimento<fim)fim=p.vencimento;
+    var inv=Number(p.valorInvestido)||0,du=diasUteis(p.data||fim,fim);
+    var bruto=inv*fatorRF(p.indexador||"cdi",p.taxa,du);
+    var dc=Math.max(0,Math.round((new Date(fim+"T12:00:00Z")-new Date((p.data||fim)+"T12:00:00Z"))/864e5));
+    var aliq=p.isento?0:aliqIR(dc),liq=bruto-Math.max(0,bruto-inv)*aliq;
+    return {bruto:bruto,liquido:liq,aliq:aliq,du:du};
+  }
+  function rotuloRF(p){var x=numBR(Number(p.taxa)||0,2);
+    return p.indexador==="pre"?x+"% a.a. prefixado":p.indexador==="ipca"?"IPCA + "+x+"% a.a.":
+      p.indexador==="selic"?"Tesouro Selic"+(Number(p.taxa)?" + "+x+"%":""):(x||"100")+"% do CDI";}
+  function rfInvHoje(){var inv=0,hoje=0,n=0;
+    S.posicoes.forEach(function(p){if(p.tipo!=="rf")return;var c=calcula(p);
+      var i=conv(Number(p.valorInvestido),"BRL",MOEDA),h=conv(c.atual,"BRL",MOEDA);
+      if(i===null||h===null)return;inv+=i;hoje+=h;n++;});
+    return {inv:inv,hoje:hoje,n:n};}
+  function rotTaxaRF(){var v=$("rfIdx").value;
+    $("rfTaxaRot").textContent=v==="pre"?"Taxa (% a.a.)":v==="ipca"?"IPCA + (% a.a.)":v==="selic"?"Selic + (% a.a.)":"% do CDI";
+    $("rfTaxa").placeholder=v==="pre"?"13,5":v==="ipca"?"6,5":v==="selic"?"0,1":"110";}
+  function previaRF(){
+    if($("fTipo").value!=="rf")return;
+    var v=numero($("fValor").value),d=$("fData").value,tx=numero($("rfTaxa").value);
+    if(!(v>0)||!d){msgCalc("Preencha o valor aplicado, a data e a taxa.");return;}
+    var p={valorInvestido:v,data:d,indexador:$("rfIdx").value,taxa:tx>0?tx:0,isento:$("rfIr").value==="isento",vencimento:$("rfVenc").value};
+    var r=valorRF(p);
+    msgCalc("Hoje valeria cerca de "+fmt(r.bruto,"BRL")+" bruto"+(p.isento?" (isento de IR)":" · "+fmt(r.liquido,"BRL")+" líquido de IR")+
+      " · "+r.du+" dias úteis · "+rotuloRF(p)+".");
+  }
+  ["rfIdx","rfTaxa","rfIr","rfVenc","fValor","fData"].forEach(function(i){
+    $(i).addEventListener("input",function(){if(i==="rfIdx")rotTaxaRF();previaRF();});
+    $(i).addEventListener("change",function(){if(i==="rfIdx")rotTaxaRF();previaRF();});});
+
   /* ===== quantidade automática: valor investido ÷ preço do ativo no dia da compra ===== */
   var qtdManual=false,calcSeq=0,calcTimer=null,ultCalc=null;
   function ddmmaaaa(d){return d.slice(8,10)+"-"+d.slice(5,7)+"-"+d.slice(0,4);}
@@ -936,6 +1163,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   }
   function msgCalc(t){$("dicaPreco").textContent=t;}
   function calculaQtd(){
+    if($("fTipo").value==="rf"){previaRF();return;}
     if(qtdManual)return;
     var tk=$("fTicker").value.trim().toUpperCase(),tipo=$("fTipo").value,m=$("fMoeda").value;
     var v=numero($("fValor").value),d=$("fData").value;
@@ -971,7 +1199,21 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     ev.preventDefault();
     var tk=$("fTicker").value.trim().toUpperCase();
     var v=numero($("fValor").value),q=numero($("fQtd").value),dt=$("fData").value;
-    if(!tk)return erro("Escolha o ativo: BTC, ETH, AVGO, NVDA ou ANT.");
+    if(!tk)return erro("Escolha o ativo: BTC, ETH, AVGO, NVDA, ANT ou Renda fixa.");
+    if($("fTipo").value==="rf"){
+      var nomeRf=$("rfNome").value.trim(),txRf=numero($("rfTaxa").value),idxRf=$("rfIdx").value;
+      if(!nomeRf)return erro("Dê um nome ao título (ex.: CDB Inter 2028).");
+      if(!isFinite(v)||v<=0)return erro("O valor aplicado precisa ser maior que zero.");
+      if(!(txRf>0)&&idxRf!=="selic")return erro("Informe a taxa do título.");
+      if(!dt)return erro("Informe a data da aplicação.");
+      if(dt>hojeIso())return erro("A data não pode estar no futuro.");
+      $("formErro").hidden=true;
+      var cRf={ticker:editando&&/^RF-/.test(tk)?tk:"RF-"+novoId().slice(-5).toUpperCase(),tipo:"rf",moeda:"BRL",valorInvestido:v,quantidade:1,data:dt,
+        nome:nomeRf,indexador:idxRf,taxa:txRf>0?txRf:0,isento:$("rfIr").value==="isento",vencimento:$("rfVenc").value,onde:$("fNome").value.trim()};
+      if(editando)S.posicoes=S.posicoes.map(function(p){return p.id===editando?Object.assign({id:p.id},cRf):p;});
+      else{cRf.id=novoId();S.posicoes.push(cRf);}
+      grava();limpaForm();render();return;
+    }
     if(!isFinite(v)||v<=0)return erro("O valor investido precisa ser maior que zero.");
     if(!isFinite(q)||q<=0)return erro("Ainda não tenho a quantidade: aguarde a cotação"+($("fTipo").value==="cripto"?"":" (as ações precisam da chave Finnhub em Ajustes)")+" ou digite a quantidade.");
     if(!dt)return erro("Informe a data da compra.");
@@ -1051,6 +1293,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     var cripto=[],eua=[],b3=[];
     var vistos={};
     S.posicoes.forEach(function(p){
+      if(p.tipo==="rf")return;
       if(vistos[p.ticker])return;vistos[p.ticker]=1;
       if(p.tipo==="cripto")cripto.push(p.ticker);
       else if(ehB3(p))b3.push(p.ticker);
@@ -1106,8 +1349,8 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
         .catch(function(){falhas.push(tk+(k?"":" (sem token brapi)"));});
     }));
 
-    return Promise.all([pDolar,pCripto,pEua,pB3,buscaCambiosCompra()]).then(function(){
-      grava();render();
+    return Promise.all([pDolar,pCripto,pEua,pB3,buscaCambiosCompra(),buscaTaxas().catch(function(){})]).then(function(){
+      grava();render();checaAlertas();
       if(!querHist){recalculaHist();return;}
       return baixaHistorico(mapa).then(function(){S.config.ultHist=Date.now();});
     }).then(function(){
@@ -1123,7 +1366,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   /* dólar do dia da compra, para converter compras feitas em R$ para US$ */
   function buscaCambiosCompra(){
     var datas={};
-    S.posicoes.forEach(function(p){if(p.moeda!=="USD"&&!p.cambioCompra&&p.data)datas[p.data]=1;});
+    S.posicoes.forEach(function(p){if(p.tipo!=="rf"&&p.moeda!=="USD"&&!p.cambioCompra&&p.data)datas[p.data]=1;});
     return Promise.all(Object.keys(datas).map(function(d){
       var fim=d.replace(/-/g,""),ini=new Date(new Date(d+"T12:00:00Z").getTime()-8*864e5).toISOString().slice(0,10).replace(/-/g,"");
       return pega("https://economia.awesomeapi.com.br/json/daily/USD-BRL/15?start_date="+ini+"&end_date="+fim).then(function(j){
@@ -1182,7 +1425,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   var fws=null,fwsChave="",fwsTent=0;
   function tickersEua(){
     var t={};
-    S.posicoes.forEach(function(p){if(p.tipo!=="cripto"&&!ehB3(p))t[p.ticker]=1;});
+    S.posicoes.forEach(function(p){if(p.tipo!=="cripto"&&p.tipo!=="rf"&&!ehB3(p))t[p.ticker]=1;});
     return Object.keys(t).sort();
   }
   function fechaFws(){if(fws){try{fws.onclose=null;fws.close();}catch(e){}fws=null;}fwsChave="";}
@@ -1237,6 +1480,9 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       "&style=3&timezone=America%2FSao_Paulo&locale=br&withdateranges=1&hideideas=1";
     if($("gIframe").src!==u)$("gIframe").src=u;
     atualizaTopoGrafico();
+    $("aDica").textContent="O app avisa quando o preço chegar ao alvo, subindo ou caindo.";
+    var pa=precoUSD(p.ticker);$("aAlvo").placeholder=pa?"Alvo em US$ (agora "+fmt(pa,"USD")+")":"Preço alvo em US$";
+    renderAlertasGraf();
     $("grafico").hidden=false;
   }
   function atualizaTopoGrafico(){
@@ -1255,6 +1501,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
   /* desenha no máximo 1x por segundo e grava a cada 15 s, para não pesar */
   setInterval(function(){
+    if(!document.hidden)checaAlertas();
     if(pendRender&&!document.hidden){pendRender=false;renderHeroi();renderAloc();if(!confirmando)renderLista();renderFrescor();
       if(gAtual)atualizaTopoGrafico();
       if(simVisivel()){var ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&$('telaSim').contains(ae))atualizaSim();else renderSim();}}
@@ -1336,6 +1583,9 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   /* ================= ajustes / backup ================= */
   function abreAjustes(){
     $("cFinnhub").value=S.config.finnhub||"";$("cBrapi").value=S.config.brapi||"";
+    var tx=taxas();$("cCdi").value=numBR(tx.cdi,2);$("cIpca").value=numBR(tx.ipca,2);
+    $("cTaxasInfo").textContent="Fonte: "+tx.fonte+(tx.em?" · atualizado em "+new Date(tx.em).toLocaleDateString("pt-BR"):"");
+    renderAlertasTodos();
     $("okBackup").hidden=true;$("erroBackup").hidden=true;$("txtImport").value="";
     $("ajustes").hidden=false;
   }
@@ -1346,6 +1596,10 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   $("btnSalvarAjustes").addEventListener("click",function(){
     var antes=(S.config.finnhub||"")+"|"+(S.config.brapi||"");
     S.config.finnhub=$("cFinnhub").value.trim();S.config.brapi=$("cBrapi").value.trim();
+    var nc=numero($("cCdi").value),ni=numero($("cIpca").value),tt=S.config.taxas||{},tx0=taxas();
+    if(nc>0&&Math.abs(nc-tx0.cdi)>0.001){tt.cdi=nc;tt.fonte="manual";tt.em=new Date().toISOString();}
+    if(ni>0&&Math.abs(ni-tx0.ipca)>0.001){tt.ipca=ni;tt.fonte="manual";tt.em=new Date().toISOString();}
+    S.config.taxas=tt;render();
     grava();fechaAjustes();
     if(antes!==S.config.finnhub+"|"+S.config.brapi)atualizarPrecos();
   });
@@ -1412,6 +1666,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   function ativosSim(){
     var m={};
     S.posicoes.forEach(function(p){
+      if(p.tipo==="rf")return;
       var a=m[p.ticker]||(m[p.ticker]={tk:p.ticker,q:0,lotes:[]});
       a.q+=Number(p.quantidade)||0;a.lotes.push(p);
     });
@@ -1490,12 +1745,14 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       if(vF!==null&&inv!==null){var l=vF-inv;luc.textContent=(l>=0?"+":"-")+fmt(Math.abs(l),MOEDA)+" ("+pct(inv>0?l/inv:0,1)+")";
         luc.className="vl "+(l>=0?"pos":"neg");}else{luc.textContent="—";luc.className="vl";}
     });
+    var rfx=rfInvHoje();if(rfx.n){totF+=rfx.hoje;totH+=rfx.hoje;totI+=rfx.inv;ok=true;}
     $("sTotal").textContent=ok?fmt(totF,MOEDA):"—";
     function put(id,a,b){var e=$(id);if(!ok||!(b>0)){e.textContent="—";e.className="";return;}
       var x=a/b-1;e.textContent=seta(x)+" "+pct(x);e.className=x>=0?"pos":"neg";}
     put("sVsHoje",totF,totH);put("sVsInv",totF,totI);
     $("sHoje").textContent=ok?"Hoje: "+fmt(totH,MOEDA)+" · Investido: "+fmt(totI,MOEDA)+
       (MOEDA==="BRL"&&dol?" · dólar no cenário R$ "+dol.toFixed(2).replace(".",","):"")+
+      (rfx.n?" · renda fixa entra pelo valor de hoje ("+fmt(rfx.hoje,MOEDA)+")":"")+
       (falta?" · algum ativo está sem cotação e ficou de fora":""):"";
     renderCascata();
   }
@@ -1516,6 +1773,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       passos.push({rot:base(a.tk),nome:a.tk,v:a.q*(f-h0)*fx,tipo:"ativo"});
       if(MOEDA==="BRL"&&dolF&&dolH)efDol+=a.q*f*(dolF-dolH);
     });
+    var rfc=rfInvHoje();if(rfc.n){inv+=rfc.inv;hoje+=rfc.hoje;ok=true;}
     if(!ok)return null;
     var barras=[{rot:"Investido",v:inv,tipo:"total"},{rot:"Hoje",nome:"Mercado até hoje",v:hoje-inv,tipo:"delta"}];
     passos.forEach(function(p){barras.push({rot:p.rot,nome:p.nome+" no cenário",v:p.v,tipo:"delta"});});
