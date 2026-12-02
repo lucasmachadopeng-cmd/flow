@@ -165,6 +165,22 @@ input,select,textarea{width:100%;font:inherit;font-size:16px;padding:.46rem .55r
 .folha .rodape{display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap}
 .folha .ok{font-size:.78rem;color:var(--pos);margin-top:.5rem}
 .folha .campo{margin-bottom:.7rem}
+.card.clicavel{cursor:pointer}
+.card.clicavel:active{background:#111}
+.dicaGraf{font-size:.68rem;color:var(--ink2);margin-top:.55rem}
+.folha .gcx{max-height:94vh;padding-top:1rem}
+.gtopo{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}
+.gtk{font-family:var(--font-mono);font-weight:600;font-size:1.15rem}
+.gnome{font-size:.75rem;color:var(--muted)}
+.gpreco{display:flex;align-items:baseline;gap:.7rem;margin-top:.5rem;flex-wrap:wrap;
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+#gPreco{font-size:1.6rem;font-weight:600;letter-spacing:-.02em}
+#gVar{font-size:.9rem;font-weight:600}
+.gsub{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+.gframe{margin-top:.8rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;
+  height:min(62vh,520px);background:#000}
+.gframe iframe{width:100%;height:100%;border:0;display:block}
+.gpe{font-size:.66rem;color:var(--ink2);margin-top:.5rem}
 footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
 #abertura{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;
@@ -196,6 +212,23 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 </div>
 
 <!-- Ajustes: chaves de cotação e backup -->
+<!-- Gráfico do ativo -->
+<div id="grafico" class="folha" hidden>
+  <div class="cx gcx">
+    <div class="gtopo">
+      <div>
+        <div class="gtk" id="gTk">—</div>
+        <div class="gnome" id="gNome"></div>
+      </div>
+      <button type="button" class="engrenagem" id="gFechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="gpreco"><span id="gPreco">—</span><span id="gVar"></span></div>
+    <div class="gsub" id="gSub"></div>
+    <div class="gframe"><iframe id="gIframe" title="Gráfico do ativo" loading="lazy" allowfullscreen></iframe></div>
+    <div class="gpe">Gráfico TradingView. Ações dos EUA podem vir com atraso de ~15 min no gráfico.</div>
+  </div>
+</div>
+
 <div id="ajustes" class="folha" hidden>
   <div class="cx">
     <h3>Ajustes</h3>
@@ -307,6 +340,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       <div><label for="fNome">Onde está (opcional)</label>
         <input id="fNome" placeholder="Binance" autocomplete="off"></div>
     </div>
+    <div class="dica">Ações dos EUA (ex.: ANT, AVGO): Tipo <b>Ação</b>, Moeda <b>US$</b>, e o valor em dólar.</div>
     <div class="dica" id="dicaPreco">Confira aqui como o app entendeu os números antes de salvar.</div>
     <div class="erro" id="formErro" hidden></div>
     <div class="rodape">
@@ -358,6 +392,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   /* pede ao iPhone para não apagar os dados por falta de espaço */
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
+  var confirmando=0;
   var MOEDA=S.config.moeda==="USD"?"USD":"BRL", PERIODO=0, editando=null, atualizando=false;
   var SLOTS=["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"];
 
@@ -602,6 +637,21 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       :maior.ticker+" concentra "+(maior.peso*100).toFixed(0)+"% do total.";
   }
 
+  function precoCompra(p){
+    var q=Number(p.quantidade),v=Number(p.valorInvestido);
+    return q>0&&v>0?v/q:null;
+  }
+  /* preço médio só existe quando o mesmo ativo foi comprado mais de uma vez */
+  function precoMedio(tk,moeda){
+    var ls=S.posicoes.filter(function(x){return x.ticker===tk;});
+    if(ls.length<2)return null;
+    var inv=0,q=0;
+    for(var i=0;i<ls.length;i++){
+      var v=conv(Number(ls[i].valorInvestido),ls[i].moeda,moeda);
+      if(v===null)return null;inv+=v;q+=Number(ls[i].quantidade)||0;
+    }
+    return q>0?{v:inv/q,n:ls.length}:null;
+  }
   function linha(k,v,cls){
     var e=el("div");e.appendChild(el("div","k",k));
     e.appendChild(el("div","v"+(cls?" "+cls:""),v));return e;
@@ -630,13 +680,16 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       l1.appendChild(r);card.appendChild(l1);
 
       var g=el("div","grade");
+      /* tudo no cartão fica na moeda em que a posição foi lançada */
       var cq=S.cotacoes[p.ticker.toUpperCase()],precoAgora=null;
-      if(c.temCot)precoAgora=conv(c.preco,(cq&&cq.moeda)||p.moeda,MOEDA);
-      var pm=Number(p.quantidade)>0?conv(Number(p.valorInvestido)/Number(p.quantidade),p.moeda,MOEDA):null;
-      var lp=linha("Preço agora",precoAgora!==null?fmt(precoAgora,MOEDA):"—");
-      lp.lastChild.classList.add("preco");lp.lastChild.setAttribute("data-tk",p.ticker);
+      if(c.temCot)precoAgora=conv(c.preco,(cq&&cq.moeda)||p.moeda,p.moeda);
+      var pc=precoCompra(p);
+      var lp=linha("Preço agora",precoAgora!==null?fmt(precoAgora,p.moeda):"—");
+      lp.lastChild.classList.add("preco");
       g.appendChild(lp);
-      g.appendChild(linha("Preço médio",pm!==null?fmt(pm,MOEDA):"—"));
+      g.appendChild(linha("Preço de compra",pc!==null?fmt(pc,p.moeda):"—"));
+      var pmed=precoMedio(p.ticker,p.moeda);
+      if(pmed)g.appendChild(linha("Preço médio ("+pmed.n+" compras)",fmt(pmed.v,p.moeda)));
       g.appendChild(linha("Quantidade",qtdFmt(Number(p.quantidade))));
       g.appendChild(linha("Investido",fmt(Number(p.valorInvestido),p.moeda)));
       g.appendChild(linha("Vale hoje",c.atual!==null?fmt(c.atual,p.moeda):"—"));
@@ -660,11 +713,15 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       var bd=el("button","b pequeno perigo","Apagar");bd.type="button";
       var cf=false,vt=null;
       bd.addEventListener("click",function(){
-        if(!cf){cf=true;bd.textContent="Confirmar";
-          vt=setTimeout(function(){cf=false;bd.textContent="Apagar";},4000);return;}
-        clearTimeout(vt);apaga(p.id);
+        if(!cf){cf=true;confirmando++;bd.textContent="Confirmar";
+          vt=setTimeout(function(){cf=false;confirmando--;bd.textContent="Apagar";},4000);return;}
+        clearTimeout(vt);confirmando=Math.max(0,confirmando-1);apaga(p.id);
       });
       ac.appendChild(be);ac.appendChild(bd);card.appendChild(ac);
+      ac.addEventListener("click",function(ev){ev.stopPropagation();});
+      var dg=el("div","dicaGraf","Toque para ver o gráfico ›");card.insertBefore(dg,ac);
+      card.classList.add("clicavel");
+      card.addEventListener("click",function(){abreGrafico(p);});
       lista.appendChild(card);
     });
   }
@@ -928,9 +985,87 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     };
     ws.onerror=function(){try{meu.close();}catch(e){}};
   }
+  /* Ações dos EUA ao vivo: fluxo de negócios do Finnhub (precisa da chave grátis) */
+  var fws=null,fwsChave="",fwsTent=0;
+  function tickersEua(){
+    var t={};
+    S.posicoes.forEach(function(p){if(p.tipo!=="cripto"&&!ehB3(p))t[p.ticker]=1;});
+    return Object.keys(t).sort();
+  }
+  function fechaFws(){if(fws){try{fws.onclose=null;fws.close();}catch(e){}fws=null;}fwsChave="";}
+  function aoVivoAcoes(){
+    var k=(S.config.finnhub||"").trim(),t=tickersEua();
+    if(document.hidden||!navigator.onLine||!k||!t.length){fechaFws();return;}
+    var chave=k+"|"+t.join(",");
+    if(fws&&fwsChave===chave)return;
+    fechaFws();fwsChave=chave;
+    try{fws=new WebSocket("wss://ws.finnhub.io?token="+encodeURIComponent(k));}catch(e){fws=null;return;}
+    var meu=fws;
+    fws.onopen=function(){t.forEach(function(s){meu.send(JSON.stringify({type:"subscribe",symbol:s}));});};
+    fws.onmessage=function(ev){
+      var m;try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(!m||m.type!=="trade"||!m.data)return;
+      m.data.forEach(function(d){
+        var v=Number(d.p);if(!d.s||!(v>0))return;
+        var ant=S.cotacoes[d.s]||{};
+        S.cotacoes[d.s]={ticker:d.s,preco:v,moeda:"USD",nome:ant.nome||"",
+          atualizadoEm:new Date().toISOString(),fonte:"Finnhub ao vivo"};
+        ultimoTick=Date.now();pendRender=true;pendGrava=true;
+      });
+    };
+    fws.onclose=function(){
+      if(fws!==meu)return;fws=null;fwsChave="";fwsTent++;
+      if(!document.hidden)setTimeout(aoVivoAcoes,Math.min(60000,3000*fwsTent));
+    };
+    fws.onerror=function(){try{meu.close();}catch(e){}};
+  }
+  var aoVivoCripto=aoVivo;
+  aoVivo=function(){aoVivoCripto();aoVivoAcoes();};
+  window.addEventListener("offline",fechaFws);
+
+  /* ================= gráfico do ativo ================= */
+  var TV_BOLSA={ANT:"NASDAQ",AVGO:"NASDAQ",NVDA:"NASDAQ",AAPL:"NASDAQ",MSFT:"NASDAQ",
+    GOOGL:"NASDAQ",GOOG:"NASDAQ",AMZN:"NASDAQ",META:"NASDAQ",TSLA:"NASDAQ",AMD:"NASDAQ",
+    NFLX:"NASDAQ",QQQ:"NASDAQ",SPY:"AMEX",VOO:"AMEX",IVV:"AMEX"};
+  function simboloTV(p){
+    var tk=p.ticker.toUpperCase();
+    if(p.tipo==="cripto")return "BINANCE:"+base(tk)+"USDT";
+    if(ehB3(p))return "BMFBOVESPA:"+tk.replace(/\.SA$/,"");
+    return TV_BOLSA[tk]?TV_BOLSA[tk]+":"+tk:tk;
+  }
+  var gAtual=null;
+  function abreGrafico(p){
+    gAtual=p;
+    $("gTk").textContent=p.ticker;
+    var cq=S.cotacoes[p.ticker]||{};
+    $("gNome").textContent=[cq.nome,p.nome].filter(Boolean).join(" · ");
+    var u="https://s.tradingview.com/widgetembed/?symbol="+encodeURIComponent(simboloTV(p))+
+      "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&toolbarbg=0C0C0C&theme=dark"+
+      "&style=3&timezone=America%2FSao_Paulo&locale=br&withdateranges=1&hideideas=1";
+    if($("gIframe").src!==u)$("gIframe").src=u;
+    atualizaTopoGrafico();
+    $("grafico").hidden=false;
+  }
+  function atualizaTopoGrafico(){
+    var p=gAtual;if(!p||$("grafico").hidden&&!gAtual)return;
+    var c=calcula(p),cq=S.cotacoes[p.ticker]||{};
+    var agora=c.temCot?conv(c.preco,cq.moeda||p.moeda,p.moeda):null;
+    var pc=precoCompra(p);
+    $("gPreco").textContent=agora!==null?fmt(agora,p.moeda):"—";
+    var gv=$("gVar");
+    if(agora!==null&&pc){var x=agora/pc-1;gv.textContent=seta(x)+" "+pct(x)+" desde a compra";gv.className=x>=0?"pos":"neg";}
+    else{gv.textContent="";gv.className="";}
+    $("gSub").textContent=pc?"Comprado a "+fmt(pc,p.moeda)+" em "+dataBR(p.data)+
+      " · "+qtdFmt(Number(p.quantidade))+" unidades":"";
+  }
+  function fechaGrafico(){$("grafico").hidden=true;gAtual=null;}
+  $("gFechar").addEventListener("click",fechaGrafico);
+  $("grafico").addEventListener("click",function(ev){if(ev.target===$("grafico"))fechaGrafico();});
+
   /* desenha no máximo 1x por segundo e grava a cada 15 s, para não pesar */
   setInterval(function(){
-    if(pendRender&&!document.hidden){pendRender=false;renderHeroi();renderAloc();renderLista();renderFrescor();}
+    if(pendRender&&!document.hidden){pendRender=false;renderHeroi();renderAloc();if(!confirmando)renderLista();renderFrescor();
+      if(gAtual)atualizaTopoGrafico();}
   },1000);
   setInterval(function(){if(pendGrava){pendGrava=false;grava();}},15000);
   setInterval(function(){
@@ -1094,7 +1229,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   talvezAtualize();
   aoVivo();
   document.addEventListener("visibilitychange",function(){
-    if(document.hidden){fechaWs();grava();return;}
+    if(document.hidden){fechaWs();fechaFws();grava();return;}
     talvezAtualize();aoVivo();
   });
 
