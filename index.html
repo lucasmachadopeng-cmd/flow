@@ -193,6 +193,14 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .chips button{font:inherit;font-size:.72rem;font-weight:600;font-family:var(--font-mono);border:1px solid var(--border);
   background:var(--surface-2);color:var(--fg);border-radius:999px;padding:.28rem .6rem;cursor:pointer}
 .chips button.neg{color:var(--neg)} .chips button.pos{color:var(--pos)}
+.cascata{margin-top:.8rem;position:relative}
+.cascata svg{display:block;width:100%;height:auto;overflow:visible}
+.cascata .bar{transition:opacity .2s}
+.cascata.foco .bar{opacity:.35}
+.cascata.foco .bar.on{opacity:1}
+.cascata text{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.cDet{margin-top:.6rem;min-height:2.6em;font-size:.8rem;color:var(--muted);line-height:1.45}
+.cDet b{color:var(--fg);font-family:var(--font-mono);font-weight:600}
 .sHoje{font-size:.75rem;color:var(--muted);margin-top:.35rem}
 .scard .linhaF{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.7rem;align-items:end}
 .scard .res{margin-top:.7rem;padding-top:.6rem;border-top:1px solid var(--border);display:grid;
@@ -315,17 +323,6 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
   <div class="aviso" id="aviso" hidden><span id="avisoTexto"></span></div>
 
-  <section class="bloco" id="blocoGraf" hidden>
-    <div class="cab">
-      <h2>Rentabilidade</h2>
-      <div class="seg" role="group" aria-label="Período">
-        <button type="button" data-per="90">3M</button>
-        <button type="button" data-per="365">12M</button>
-        <button type="button" data-per="0" aria-pressed="true">Tudo</button>
-      </div>
-    </div>
-    <div class="plot" id="plot"></div>
-  </section>
 
   <section class="bloco" id="blocoAloc" hidden>
     <h2>Onde está o dinheiro</h2>
@@ -370,8 +367,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   </form>
 
   <footer>
-    A curva mostra rentabilidade descontando os aportes, para dinheiro novo não parecer lucro.
-    Cripto via CoinGecko; dólar via AwesomeAPI; ações via Finnhub/brapi, se configurados.
+    Cripto via CoinGecko/Binance; dólar via AwesomeAPI; ações via Finnhub/brapi, se configurados.
     Controle pessoal; não é recomendação de investimento.
   </footer>
   </div>
@@ -387,6 +383,13 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       </div>
       <div class="sHoje" id="sHoje"></div>
     </div>
+
+    <section class="bloco">
+      <h2>Do investido ao cenário</h2>
+      <div class="dica" style="margin-top:.25rem" id="cMoeda"></div>
+      <div class="cascata" id="cascata"></div>
+      <div class="cDet" id="cDet"></div>
+    </section>
 
     <section class="bloco">
       <h2>Cenário para todos os ativos</h2>
@@ -566,6 +569,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   }
 
   function renderGraf(){
+    if(!$("plot"))return;
     var box=$("plot"),h0=S.hist;
     if(!h0||!h0.twr||h0.twr.length<2||!S.posicoes.length){$("blocoGraf").hidden=true;return;}
     $("blocoGraf").hidden=false;box.textContent="";
@@ -1392,7 +1396,111 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     $("sHoje").textContent=ok?"Hoje: "+fmt(totH,MOEDA)+" · Investido: "+fmt(totI,MOEDA)+
       (MOEDA==="BRL"&&dol?" · dólar no cenário R$ "+dol.toFixed(2).replace(".",","):"")+
       (falta?" · algum ativo está sem cotação e ficou de fora":""):"";
+    renderCascata();
   }
+  /* ---- gráfico em cascata: investido -> hoje -> cada ativo -> dólar -> cenário ---- */
+  var cFoco=null;
+  function curto(v){
+    try{return new Intl.NumberFormat(MOEDA==="BRL"?"pt-BR":"en-US",{notation:"compact",
+      maximumFractionDigits:Math.abs(v)<1000?0:1}).format(v).replace("-","−");}catch(e){return String(Math.round(v));}
+  }
+  function dadosCascata(){
+    var dolF=dolarSim(),dolH=cambio(),inv=0,hoje=0,ok=false,passos=[],efDol=0;
+    ativosSim().forEach(function(a){
+      var h0=precoUSD(a.tk),f=precoFut(a.tk),iv=investidoMoeda(a.lotes);
+      if(!h0||!f||iv===null)return;
+      var vH=conv(a.q*h0,"USD",MOEDA);if(vH===null)return;
+      ok=true;inv+=iv;hoje+=vH;
+      var fx=MOEDA==="USD"?1:dolH;
+      passos.push({rot:base(a.tk),nome:a.tk,v:a.q*(f-h0)*fx,tipo:"ativo"});
+      if(MOEDA==="BRL"&&dolF&&dolH)efDol+=a.q*f*(dolF-dolH);
+    });
+    if(!ok)return null;
+    var barras=[{rot:"Investido",v:inv,tipo:"total"},{rot:"Hoje",nome:"Mercado até hoje",v:hoje-inv,tipo:"delta"}];
+    passos.forEach(function(p){barras.push({rot:p.rot,nome:p.nome+" no cenário",v:p.v,tipo:"delta"});});
+    if(MOEDA==="BRL"&&Math.abs(efDol)>0.005)barras.push({rot:"Dólar",nome:"Efeito do dólar",v:efDol,tipo:"delta"});
+    var fim=barras.reduce(function(s,b){return b.tipo==="total"?b.v:s+b.v;},0);
+    barras.push({rot:"Cenário",v:fim,tipo:"fim"});
+    return {barras:barras,inv:inv,hoje:hoje,fim:fim};
+  }
+  function renderCascata(){
+    var box=$("cascata");if(!box)return;
+    var d=dadosCascata();box.textContent="";
+    $("cMoeda").textContent="Valores em "+(MOEDA==="BRL"?"R$":"US$")+".";
+    if(!d){$("cDet").textContent="Sem cotações suficientes para montar o gráfico.";return;}
+    var n=d.barras.length,W=Math.max(300,box.clientWidth||320),H=210,T=22,B=26,L=4,Rr=4;
+    var pw=W-L-Rr,ph=H-T-B,slot=pw/n,bw=Math.min(40,slot*0.62);
+    var acum=0,pts=[];
+    d.barras.forEach(function(b){
+      var a0,a1;
+      if(b.tipo==="total"){a0=0;a1=b.v;acum=b.v;}
+      else if(b.tipo==="fim"){a0=0;a1=b.v;}
+      else{a0=acum;a1=acum+b.v;acum=a1;}
+      pts.push({b:b,lo:Math.min(a0,a1),hi:Math.max(a0,a1),topo:a1});
+    });
+    var mx=Math.max.apply(null,pts.map(function(p){return p.hi;}))*1.08||1;
+    var mn=Math.min(0,Math.min.apply(null,pts.map(function(p){return p.lo;})));
+    var y=function(v){return T+ph-(v-mn)/(mx-mn)*ph;};
+    var svg=sv("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img",
+      "aria-label":"Cascata do valor investido até o capital do cenário"});
+    var defs=sv("defs");
+    [["gPos",css("--pos")],["gNeg",css("--neg")],["gTot","#FFFFFF"],["gIni","#8A8A8A"]].forEach(function(g){
+      var lg=sv("linearGradient",{id:g[0],x1:"0",y1:"0",x2:"0",y2:"1"});
+      lg.appendChild(sv("stop",{offset:"0","stop-color":g[1],"stop-opacity":"1"}));
+      lg.appendChild(sv("stop",{offset:"1","stop-color":g[1],"stop-opacity":"0.55"}));
+      defs.appendChild(lg);
+    });
+    svg.appendChild(defs);
+    svg.appendChild(sv("line",{x1:L,x2:L+pw,y1:y(0),y2:y(0),stroke:css("--baseline"),"stroke-width":1}));
+    /* linha tracejada do investido: abaixo dela é prejuízo */
+    svg.appendChild(sv("line",{x1:L,x2:L+pw,y1:y(d.inv),y2:y(d.inv),stroke:css("--ink2"),
+      "stroke-width":1,"stroke-dasharray":"3 4"}));
+    pts.forEach(function(p,i){
+      var cx=L+slot*i+slot/2,x=cx-bw/2,b=p.b;
+      var fill=b.tipo==="total"?"url(#gIni)":b.tipo==="fim"?"url(#gTot)":(b.v>=0?"url(#gPos)":"url(#gNeg)");
+      var hgt=Math.max(1.5,y(p.lo)-y(p.hi));
+      var g=sv("g",{"class":"bar"+(cFoco===i?" on":"")});
+      g.appendChild(sv("rect",{x:x,y:y(p.hi),width:bw,height:hgt,rx:5,fill:fill}));
+      /* área de toque maior que a barra */
+      var hit=sv("rect",{x:L+slot*i,y:T,width:slot,height:ph+B,fill:"transparent"});
+      g.appendChild(hit);
+      if(i<pts.length-1){
+        var nx=L+slot*(i+1)+slot/2-bw/2;
+        svg.appendChild(sv("line",{x1:x+bw,x2:nx,y1:y(p.topo),y2:y(p.topo),stroke:css("--ink2"),
+          "stroke-width":1,"stroke-dasharray":"2 3"}));
+      }
+      var val=sv("text",{x:cx,y:y(p.hi)-6,"text-anchor":"middle","font-size":"9",
+        fill:b.tipo==="delta"?(b.v>=0?css("--pos"):css("--neg")):css("--fg"),"font-weight":"600"});
+      val.textContent=(b.tipo==="delta"&&b.v>=0?"+":"")+curto(b.v);
+      if(b.tipo==="delta"&&Math.abs(b.v)<0.5)val.textContent="0";
+      if(slot>30)g.appendChild(val);
+      var rot=sv("text",{x:cx,y:H-8,"text-anchor":"middle","font-size":"9",fill:css("--muted")});
+      var mxc=Math.max(4,Math.floor(slot/6.2));rot.textContent=b.rot.length>mxc?b.rot.slice(0,mxc-1)+"…":b.rot;
+      g.appendChild(rot);
+      g.addEventListener("click",function(ev){ev.stopPropagation();cFoco=cFoco===i?null:i;renderCascata();});
+      svg.appendChild(g);
+    });
+    box.appendChild(svg);
+    box.classList.toggle("foco",cFoco!==null);
+    var det=$("cDet");det.textContent="";
+    function linhaDet(rot,v,extra){
+      det.appendChild(document.createTextNode(rot+": "));
+      var bb=el("b",null,v);det.appendChild(bb);
+      if(extra)det.appendChild(document.createTextNode(" "+extra));
+    }
+    if(cFoco!==null&&d.barras[cFoco]){
+      var b=d.barras[cFoco];
+      if(b.tipo==="delta")linhaDet(b.nome||b.rot,(b.v>=0?"+":"-")+fmt(Math.abs(b.v),MOEDA),
+        d.inv>0?"("+pct(b.v/d.inv,1)+" do investido)":"");
+      else linhaDet(b.rot,fmt(b.v,MOEDA));
+    } else {
+      var x=d.inv>0?d.fim/d.inv-1:0;
+      linhaDet("Investido "+fmt(d.inv,MOEDA)+" → cenário",fmt(d.fim,MOEDA),"("+pct(x,1)+"). Toque numa barra para ver o detalhe; a linha tracejada é o valor investido.");
+    }
+  }
+  $("cascata").addEventListener("click",function(){if(cFoco!==null){cFoco=null;renderCascata();}});
+  window.addEventListener("resize",function(){if(simVisivel())renderCascata();});
+
   $("sDolar").addEventListener("input",function(){
     var v=numero($("sDolar").value);simCfg().dolar=v>0?v:null;pendSimGrava=true;atualizaSim();
   });
