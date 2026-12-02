@@ -1,6 +1,6 @@
 /* FLOW: guarda o app no aparelho para abrir rápido e sem internet.
    Cotações (sites externos) nunca passam pelo cache. */
-var VERSAO = "flow-v3";
+var VERSAO = "flow-v4";
 var ARQUIVOS = ["./", "./index.html", "./manifest.json",
   "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
