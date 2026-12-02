@@ -340,6 +340,8 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
   <form class="bloco form" id="form">
     <h2 id="formTitulo">Lançar posição</h2>
+    <div class="dica" style="margin-top:0">Banco de ações dos EUA: toque para preencher ticker, tipo e moeda. Depois informe o valor em dólar.</div>
+    <div class="chips" id="bancoAcoes" style="margin-bottom:.8rem"></div>
     <div class="campos">
       <div><label for="fTicker">Ticker</label>
         <input id="fTicker" placeholder="BTC-USD" autocapitalize="characters" autocomplete="off" required></div>
@@ -357,7 +359,6 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       <div><label for="fNome">Onde está (opcional)</label>
         <input id="fNome" placeholder="Binance" autocomplete="off"></div>
     </div>
-    <div class="dica">Ações dos EUA (ex.: ANT, AVGO): Tipo <b>Ação</b>, Moeda <b>US$</b>, e o valor em dólar.</div>
     <div class="dica" id="dicaPreco">Confira aqui como o app entendeu os números antes de salvar.</div>
     <div class="erro" id="formErro" hidden></div>
     <div class="rodape">
@@ -867,6 +868,15 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
   }
   $("btnCancelar").addEventListener("click",limpaForm);
   function erro(m){var e=$("formErro");e.textContent=m;e.hidden=false;}
+  var BANCO_ACOES=[{tk:"ANT",nome:"Anthropic"},{tk:"AVGO",nome:"Broadcom"},{tk:"NVDA",nome:"NVIDIA"}];
+  var NOME_ACAO={};BANCO_ACOES.forEach(function(a){NOME_ACAO[a.tk]=a.nome;});
+  (function(){var box=$("bancoAcoes");if(!box)return;
+    BANCO_ACOES.forEach(function(a){var b=document.createElement("button");b.type="button";
+      b.textContent=a.tk+" · "+a.nome;
+      b.addEventListener("click",function(){$("fTicker").value=a.tk;$("fTipo").value="acao";$("fMoeda").value="USD";
+        ["fTicker","fTipo","fMoeda"].forEach(function(id){$(id).dispatchEvent(new Event("input",{bubbles:true}));});
+        $("fValor").focus();});
+      box.appendChild(b);});})();
   $("form").addEventListener("submit",function(ev){
     ev.preventDefault();
     var tk=$("fTicker").value.trim().toUpperCase();
@@ -1065,7 +1075,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       var tk=wsTickers[String(d.s).toLowerCase()],v=Number(d.c);
       if(!tk||!(v>0))return;
       var ant=S.cotacoes[tk]||{};
-      S.cotacoes[tk]={ticker:tk,preco:v,moeda:"USD",nome:ant.nome||"",
+      S.cotacoes[tk]={ticker:tk,preco:v,moeda:"USD",nome:ant.nome||NOME_ACAO[tk]||"",
         atualizadoEm:new Date().toISOString(),fonte:"Binance ao vivo"};
       ultimoTick=Date.now();wsTent=0;
       pendRender=true;pendGrava=true;
@@ -1100,7 +1110,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
       m.data.forEach(function(d){
         var v=Number(d.p);if(!d.s||!(v>0))return;
         var ant=S.cotacoes[d.s]||{};
-        S.cotacoes[d.s]={ticker:d.s,preco:v,moeda:"USD",nome:ant.nome||"",
+        S.cotacoes[d.s]={ticker:d.s,preco:v,moeda:"USD",nome:ant.nome||NOME_ACAO[d.s]||"",
           atualizadoEm:new Date().toISOString(),fonte:"Finnhub ao vivo"};
         ultimoTick=Date.now();pendRender=true;pendGrava=true;
       });
