@@ -192,6 +192,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
 .chips button{font:inherit;font-size:.72rem;font-weight:600;font-family:var(--font-mono);border:1px solid var(--border);
   background:var(--surface-2);color:var(--fg);border-radius:999px;padding:.28rem .6rem;cursor:pointer}
+.chips.ativos button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chips button.neg{color:var(--neg)} .chips button.pos{color:var(--pos)}
 .cascata{margin-top:.8rem;position:relative}
 .cascata svg{display:block;width:100%;height:auto;overflow:visible}
@@ -340,22 +341,18 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
 
   <form class="bloco form" id="form">
     <h2 id="formTitulo">Lançar posição</h2>
-    <div class="dica" style="margin-top:0">Banco de ações dos EUA: toque para preencher ticker, tipo e moeda. Depois informe o valor em dólar.</div>
-    <div class="chips" id="bancoAcoes" style="margin-bottom:.8rem"></div>
+    <div class="dica" style="margin-top:0">Escolha o ativo, digite quanto investiu em reais e a data. O app busca a cotação do dia e calcula a quantidade.</div>
+    <div class="chips ativos" id="bancoAcoes" style="margin-bottom:.8rem"></div>
+    <input type="hidden" id="fTicker" value="">
+    <input type="hidden" id="fTipo" value="cripto">
+    <input type="hidden" id="fMoeda" value="BRL">
     <div class="campos">
-      <div><label for="fTicker">Ticker</label>
-        <input id="fTicker" placeholder="BTC-USD" autocapitalize="characters" autocomplete="off" required></div>
-      <div><label for="fTipo">Tipo</label>
-        <select id="fTipo"><option value="cripto">Criptomoeda</option><option value="acao">Ação</option>
-          <option value="etf">ETF</option><option value="bdr">BDR</option></select></div>
-      <div><label for="fMoeda">Moeda</label>
-        <select id="fMoeda"><option value="BRL">R$ real</option><option value="USD">US$ dólar</option></select></div>
-      <div><label for="fValor">Valor investido</label>
+      <div><label for="fValor">Valor investido (R$)</label>
         <input id="fValor" inputmode="decimal" placeholder="1000" required></div>
-      <div><label for="fQtd">Quantidade</label>
-        <input id="fQtd" inputmode="decimal" placeholder="0,0135" required></div>
       <div><label for="fData">Data da compra</label>
         <input id="fData" type="date" required></div>
+      <div><label for="fQtd">Quantidade <span style="text-transform:none;letter-spacing:0;opacity:.7">(calculada)</span></label>
+        <input id="fQtd" inputmode="decimal" placeholder="—" required></div>
       <div><label for="fNome">Onde está (opcional)</label>
         <input id="fNome" placeholder="Binance" autocomplete="off"></div>
     </div>
@@ -857,33 +854,126 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     $("fValor").value=String(p.valorInvestido).replace(".",",");
     $("fQtd").value=String(p.quantidade).replace(".",",");
     $("fData").value=p.data||"";$("fNome").value=p.nome||"";
-    $("btnSalvar").textContent="Salvar";$("btnCancelar").hidden=false;
+    $("btnSalvar").textContent="Salvar";$("btnCancelar").hidden=false;qtdManual=false;marcaAtivo();
     dica();$("form").scrollIntoView({behavior:"smooth",block:"center"});
   }
   function limpaForm(){
     editando=null;$("formTitulo").textContent="Lançar posição";
     $("form").reset();$("fData").value=hojeIso();
     $("btnSalvar").textContent="Lançar posição";$("btnCancelar").hidden=true;
-    $("formErro").hidden=true;dica();
+    $("fTicker").value="";$("fTipo").value="cripto";$("fMoeda").value="BRL";
+    $("formErro").hidden=true;qtdManual=false;ultCalc=null;marcaAtivo();dica();
   }
   $("btnCancelar").addEventListener("click",limpaForm);
   function erro(m){var e=$("formErro");e.textContent=m;e.hidden=false;}
-  var BANCO_ACOES=[{tk:"ANT",nome:"Anthropic"},{tk:"AVGO",nome:"Broadcom"},{tk:"NVDA",nome:"NVIDIA"}];
-  var NOME_ACAO={};BANCO_ACOES.forEach(function(a){NOME_ACAO[a.tk]=a.nome;});
+  var ATIVOS=[{tk:"BTC-USD",rot:"BTC",nome:"Bitcoin",tipo:"cripto"},{tk:"ETH-USD",rot:"ETH",nome:"Ethereum",tipo:"cripto"},
+    {tk:"AVGO",rot:"AVGO",nome:"Broadcom",tipo:"acao"},{tk:"NVDA",rot:"NVDA",nome:"NVIDIA",tipo:"acao"},
+    {tk:"ANT",rot:"ANT",nome:"Anthropic",tipo:"acao"}];
+  var NOME_ACAO={};ATIVOS.forEach(function(a){if(a.tipo!=="cripto")NOME_ACAO[a.tk]=a.nome;});
+  function marcaAtivo(){var tk=$("fTicker").value;
+    Array.prototype.forEach.call($("bancoAcoes").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.tk===tk));});}
   (function(){var box=$("bancoAcoes");if(!box)return;
-    BANCO_ACOES.forEach(function(a){var b=document.createElement("button");b.type="button";
-      b.textContent=a.tk+" · "+a.nome;
-      b.addEventListener("click",function(){$("fTicker").value=a.tk;$("fTipo").value="acao";$("fMoeda").value="USD";
-        ["fTicker","fTipo","fMoeda"].forEach(function(id){$(id).dispatchEvent(new Event("input",{bubbles:true}));});
-        $("fValor").focus();});
+    ATIVOS.forEach(function(a){var b=document.createElement("button");b.type="button";b.dataset.tk=a.tk;
+      b.textContent=a.rot+" · "+a.nome;b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",function(){$("fTicker").value=a.tk;$("fTipo").value=a.tipo;
+        if(!editando)$("fMoeda").value="BRL";marcaAtivo();agendaCalc();$("fValor").focus();});
       box.appendChild(b);});})();
+  /* ===== quantidade automática: valor investido ÷ preço do ativo no dia da compra ===== */
+  var qtdManual=false,calcSeq=0,calcTimer=null,ultCalc=null;
+  function ddmmaaaa(d){return d.slice(8,10)+"-"+d.slice(5,7)+"-"+d.slice(0,4);}
+  function dataBR(d){return d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4);}
+  function cambioNaData(d){
+    if(d>=hojeIso()){
+      if(S.cambio&&S.cambio.usdbrl>0&&S.cambio.atualizadoEm&&Date.now()-new Date(S.cambio.atualizadoEm).getTime()<36e5)
+        return Promise.resolve({v:S.cambio.usdbrl,d:d});
+      return pega("https://economia.awesomeapi.com.br/json/last/USD-BRL").then(function(j){
+        var v=Number(j&&j.USDBRL&&j.USDBRL.bid);if(!(v>0))throw 0;return {v:v,d:d};})
+        .catch(function(){return S.cambio&&S.cambio.usdbrl>0?{v:S.cambio.usdbrl,d:d,aprox:true}:null;});
+    }
+    var fim=d.replace(/-/g,""),ini=new Date(new Date(d+"T12:00:00Z").getTime()-8*864e5).toISOString().slice(0,10).replace(/-/g,"");
+    return pega("https://economia.awesomeapi.com.br/json/daily/USD-BRL/15?start_date="+ini+"&end_date="+fim).then(function(j){
+      var ok=(j||[]).map(function(x){return {d:new Date(Number(x.timestamp)*1000).toISOString().slice(0,10),v:Number(x.bid)};})
+        .filter(function(x){return x.v>0&&x.d<=d;}).sort(function(a,b){return a.d<b.d?1:-1;})[0];
+      return ok||null;}).catch(function(){return null;});
+  }
+  /* devolve {preco, moeda, d, aprox} — preço do ativo no dia (ou o mais próximo disponível) */
+  function precoNaData(tk,tipo,d){
+    var hoje=d>=hojeIso();
+    if(tipo==="cripto"){
+      return idCG(tk).then(function(id){
+        if(!id)return null;
+        if(hoje)return pega("https://api.coingecko.com/api/v3/simple/price?ids="+id+"&vs_currencies=usd")
+          .then(function(j){var v=Number(j[id]&&j[id].usd);return v>0?{preco:v,moeda:"USD",d:d}:null;});
+        return pega("https://api.coingecko.com/api/v3/coins/"+id+"/history?date="+ddmmaaaa(d)+"&localization=false")
+          .then(function(j){var v=Number(j&&j.market_data&&j.market_data.current_price&&j.market_data.current_price.usd);
+            return v>0?{preco:v,moeda:"USD",d:d}:null;});
+      }).catch(function(){return null;});
+    }
+    var guardado=S.cotacoes[tk]&&Number(S.cotacoes[tk].preco)>0?
+      {preco:Number(S.cotacoes[tk].preco),moeda:S.cotacoes[tk].moeda||"USD",d:hojeIso(),aprox:!hoje}:null;
+    if(ehB3({ticker:tk,tipo:tipo})){
+      var kb=(S.config.brapi||"").trim(),sym=tk.replace(/\.SA$/,"");
+      return pega("https://brapi.dev/api/quote/"+encodeURIComponent(sym)+(kb?"?token="+encodeURIComponent(kb):""))
+        .then(function(j){var r=j&&j.results&&j.results[0],v=r&&Number(r.regularMarketPrice);
+          return v>0?{preco:v,moeda:"BRL",d:hojeIso(),aprox:!hoje}:guardado;})
+        .catch(function(){return guardado;});
+    }
+    var k=(S.config.finnhub||"").trim();
+    if(!k)return Promise.resolve(guardado);
+    return pega("https://finnhub.io/api/v1/quote?symbol="+encodeURIComponent(tk)+"&token="+encodeURIComponent(k))
+      .then(function(j){
+        var c=Number(j&&j.c),pc=Number(j&&j.pc),t=Number(j&&j.t);
+        if(!(c>0))return guardado;
+        var dUlt=t>0?new Date(t*1000).toISOString().slice(0,10):hojeIso();
+        if(hoje||d>=dUlt)return {preco:c,moeda:"USD",d:dUlt};
+        /* compra no pregão anterior ao último: usa o fechamento anterior */
+        if(pc>0){var ant=new Date(new Date(dUlt+"T12:00:00Z").getTime()-864e5);
+          while(ant.getUTCDay()===0||ant.getUTCDay()===6)ant=new Date(ant.getTime()-864e5);
+          var dAnt=ant.toISOString().slice(0,10);
+          if(d>=dAnt)return {preco:pc,moeda:"USD",d:dAnt};}
+        return {preco:c,moeda:"USD",d:dUlt,aprox:true};
+      }).catch(function(){return guardado;});
+  }
+  function msgCalc(t){$("dicaPreco").textContent=t;}
+  function calculaQtd(){
+    if(qtdManual)return;
+    var tk=$("fTicker").value.trim().toUpperCase(),tipo=$("fTipo").value,m=$("fMoeda").value;
+    var v=numero($("fValor").value),d=$("fData").value;
+    if(!tk||!isFinite(v)||v<=0||!d)return;
+    if(tipo==="cripto"&&!/-/.test(tk))tk=tk+"-USD";
+    var seq=++calcSeq;msgCalc("Calculando a quantidade pela cotação de "+dataBR(d)+"…");
+    Promise.all([precoNaData(tk,tipo,d),(m==="BRL"||ehB3({ticker:tk,tipo:tipo}))?cambioNaData(d):Promise.resolve(null)])
+    .then(function(r){
+      if(seq!==calcSeq||qtdManual)return;
+      var pr=r[0],cb=r[1];
+      if(!pr){msgCalc("Não achei a cotação de "+tk+(tipo==="cripto"?"":" (confira a chave em Ajustes)")+". Preencha a quantidade à mão.");return;}
+      var precoMoedaCompra;
+      if(pr.moeda===m)precoMoedaCompra=pr.preco;
+      else{if(!cb){msgCalc("Não achei o dólar de "+dataBR(d)+". Preencha a quantidade à mão.");return;}
+        precoMoedaCompra=pr.moeda==="USD"?pr.preco*cb.v:pr.preco/cb.v;}
+      var q=v/precoMoedaCompra;
+      q=Number(q.toPrecision(8));
+      $("fQtd").value=String(q).replace(".",",");
+      ultCalc={tk:tk,d:d,m:m,cambio:cb?cb.v:null};
+      var precoUS=pr.moeda==="USD"?pr.preco:(cb?pr.preco/cb.v:null);
+      var t="Quantidade calculada: "+qtdFmt(q)+(tipo==="cripto"?"":(q===1?" ação":" ações"))+
+        (precoUS!==null?" a "+fmt(precoUS,"USD"):"")+" (cotação de "+dataBR(pr.d)+")"+
+        (cb&&m==="BRL"?" · dólar R$ "+cb.v.toFixed(2).replace(".",","):"")+".";
+      if(pr.aprox)t+=" Sem cotação histórica grátis para essa data: usei o preço mais recente. Se o preço de compra foi outro, ajuste a quantidade.";
+      msgCalc(t);
+    });
+  }
+  function agendaCalc(){if(calcTimer)clearTimeout(calcTimer);calcTimer=setTimeout(calculaQtd,600);}
+  ["fTicker","fTipo","fMoeda","fValor","fData"].forEach(function(i){
+    $(i).addEventListener("input",agendaCalc);$(i).addEventListener("change",agendaCalc);});
+  $("fQtd").addEventListener("input",function(ev){if(ev.isTrusted){qtdManual=$("fQtd").value.trim()!=="";ultCalc=null;}});
   $("form").addEventListener("submit",function(ev){
     ev.preventDefault();
     var tk=$("fTicker").value.trim().toUpperCase();
     var v=numero($("fValor").value),q=numero($("fQtd").value),dt=$("fData").value;
-    if(!/^[A-Z0-9.\-]{1,15}$/.test(tk))return erro("Ticker inválido. Use algo como BTC-USD, AVGO ou PETR4.");
+    if(!tk)return erro("Escolha o ativo: BTC, ETH, AVGO, NVDA ou ANT.");
     if(!isFinite(v)||v<=0)return erro("O valor investido precisa ser maior que zero.");
-    if(!isFinite(q)||q<=0)return erro("A quantidade precisa ser maior que zero.");
+    if(!isFinite(q)||q<=0)return erro("Ainda não tenho a quantidade: aguarde a cotação"+($("fTipo").value==="cripto"?"":" (as ações precisam da chave Finnhub em Ajustes)")+" ou digite a quantidade.");
     if(!dt)return erro("Informe a data da compra.");
     if(dt>hojeIso())return erro("A data da compra não pode estar no futuro.");
     $("formErro").hidden=true;
@@ -891,6 +981,7 @@ footer{margin-top:1.4rem;font-size:.7rem;color:var(--ink2);line-height:1.6}
     if(tipo==="cripto"&&!/-/.test(tk))tk=tk+"-USD";
     var corpo={ticker:tk,tipo:tipo,moeda:$("fMoeda").value,valorInvestido:v,
       quantidade:q,data:dt,nome:$("fNome").value.trim()};
+    if(corpo.moeda==="BRL"&&ultCalc&&ultCalc.cambio&&ultCalc.d===dt&&ultCalc.m==="BRL")corpo.cambioCompra=ultCalc.cambio;
     if(editando){
       S.posicoes=S.posicoes.map(function(p){return p.id===editando?Object.assign({id:p.id},corpo):p;});
     } else {corpo.id=novoId();S.posicoes.push(corpo);}
